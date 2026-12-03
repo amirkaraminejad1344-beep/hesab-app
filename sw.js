@@ -1,50 +1,100 @@
-const CACHE_NAME = 'family-acc-smart-cache';
+const CACHE_VERSION = 'v3.6.0';
+const CACHE_STATIC = `hesab-static-${CACHE_VERSION}`;
+const CACHE_MEDIA = `hesab-media-${CACHE_VERSION}`;
 
-// ۱. نصب و ذخیره فایل‌های اولیه
+const STATIC_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  'https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css'
+];
+
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(['./', './index.html']);
+    caches.open(CACHE_STATIC).then(cache => {
+      return Promise.all(
+        STATIC_ASSETS.map(url =>
+          cache.add(url).catch(err => console.warn('cache skip:', url, err))
+        )
+      );
     })
   );
 });
 
-// ۲. فعال‌سازی
 self.addEventListener('activate', event => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys.filter(k => k !== CACHE_STATIC && k !== CACHE_MEDIA)
+            .map(k => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
 });
 
-// ۳. رهگیری درخواست‌ها (استراتژی هوشمند)
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
 
-  // اگر درخواست برای باز کردن صفحه HTML است:
-  // اول سعی کن از اینترنت بگیر (تا همیشه نسخه جدید باشه)، اگر نشد از کش بگیر (آفلاین)
-  if (event.request.mode === 'navigate' || event.request.url.includes('index.html') || event.request.url.endsWith('/')) {
+  if (req.method === 'POST' && req.url.includes('share-target')) {
+    event.respondWith(handleShareTarget(req));
+    return;
+  }
+
+  if (req.method !== 'GET') return;
+
+  if (req.mode === 'navigate' || req.url.endsWith('/') || req.url.includes('index.html')) {
     event.respondWith(
-      fetch(event.request).then(response => {
-        return caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, response.clone());
-          return response;
-        });
-      }).catch(() => {
-        return caches.match(event.request);
-      })
+      fetch(req).then(res => {
+        const clone = res.clone();
+        caches.open(CACHE_STATIC).then(c => c.put(req, clone));
+        return res;
+      }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
     );
-  } else {
-    // برای بقیه فایل‌ها (مثل فونت)، اول از کش بگیر
-    event.respondWith(
-      caches.match(event.request).then(response => {
-        if (response) return response;
-        return fetch(event.request).then(fetchRes => {
-          if (event.request.url.includes('vazirmatn') || event.request.url.includes('.woff')) {
-            const resClone = fetchRes.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
-          }
-          return fetchRes;
-        });
-      })
-    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then(cached => {
+      if (cached) return cached;
+      return fetch(req).then(res => {
+        if (res && res.status === 200 && (req.url.includes('vazirmatn') || req.url.includes('.woff') || req.url.includes('.css') || req.url.includes('.png'))) {
+          const clone = res.clone();
+          caches.open(CACHE_STATIC).then(c => c.put(req, clone));
+        }
+        return res;
+      });
+    })
+  );
+});
+
+async function handleShareTarget(request) {
+  try {
+    const formData = await request.formData();
+    const file = formData.get('receipt');
+    if (!file || !(file instanceof File)) {
+      return Response.redirect('./index.html?share-target=error', 303);
+    }
+    const mediaCache = await caches.open(CACHE_MEDIA);
+    const response = new Response(file, {
+      headers: {
+        'Content-Type': file.type || 'application/octet-stream',
+        'Content-Length': file.size,
+        'X-File-Name': encodeURIComponent(file.name || 'shared-file')
+      }
+    });
+    await mediaCache.put('shared-receipt', response);
+    return Response.redirect('./index.html?share-target=1', 303);
+  } catch (err) {
+    console.error('ShareTarget error:', err);
+    return Response.redirect('./index.html?share-target=error', 303);
+  }
+}
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
 });
