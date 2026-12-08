@@ -348,6 +348,16 @@
       <h3>مدیریت انبار</h3>
       <div class="storeCountBadge" id="storeCountHint">۰ کالا در انبار</div>
       <button class="manageBtn" id="openStoreMgmtBtn">📦 مشاهده / ویرایش / حذف کالاها</button>
+      <div class="row" style="margin-top:8px">
+        <button class="sec" id="printLowStockBtn">🖨️ چاپ لیست خرید</button>
+        <button class="sec" id="toggleStoreListBtn">✕ بستن لیست</button>
+      </div>
+    </div>
+    <div class="card" id="storeListCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">📋 لیست کالاها</h3>
+      </div>
+      <div id="listStore"></div>
     </div>
   </div>
 
@@ -509,7 +519,7 @@
     <div class="card" id="aboutTextCard">
       <h3>ℹ️ متن «درباره»</h3>
       <div class="hint" style="margin-bottom:8px">متنی که در پنجره درباره نمایش داده می‌شود</div>
-      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۳.۸..."></textarea>
+      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۳.۹..."></textarea>
       <button class="sec" id="saveAboutBtn" style="width:100%;margin-top:6px">💾 ذخیره متن</button>
     </div>
 
@@ -655,7 +665,7 @@
     <div style="text-align:center;padding:8px 0">
       <div style="font-size:52px;line-height:1">🏠</div>
       <h3 style="margin:8px 0 4px;color:var(--pri);font-size:18px">حساب خانواده</h3>
-      <div class="mut" style="margin-bottom:12px">نسخه ۳.۸</div>
+      <div class="mut" style="margin-bottom:12px">نسخه ۳.۹</div>
     </div>
     <div id="aboutCustomText" style="font-size:13px;line-height:1.9;white-space:pre-wrap;text-align:right;padding:10px;background:var(--chip);border-radius:10px;margin-bottom:10px"></div>
     <div class="actions"><button class="sec" id="aboutCloseBtn">بستن</button><button id="aboutBackBtn">🏠 بازگشت</button></div>
@@ -1169,7 +1179,7 @@ const AUTO_BACKUP_KEY = 'familyAccAutoBackups';
 
 function defaultData(){
   return {
-    schema: 25,
+    schema: 26,
     accounts: [{id:'a'+Date.now(), name:'خانوار'}],
     active: null,
     trans: [], people: [], store: [], parties: [], buyerCodes: [],
@@ -1183,7 +1193,7 @@ function defaultData(){
     reportFilter: {fromJ:null, toJ:null},
     ui: {font:'Vazirmatn', fs:14, theme:'light', lang:'fa'},
     autoBackup: true,
-    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۳.۸',
+    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۳.۹',
     recurring: [], recurringLastRun: {}
   };
 }
@@ -1203,7 +1213,7 @@ const DB = {
     }catch(e){ console.error('DB load error:', e); this.data = defaultData(); if(!this.data.active) this.data.active = this.data.accounts[0].id; }
   },
   async save(){
-    try{ this.data.schema = 25; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
+    try{ this.data.schema = 26; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
   },
   toJSON(){ return this.data; }
 };
@@ -1213,7 +1223,7 @@ function migrate(d){
   let base = defaultData();
   if(!d || typeof d !== 'object') d = {};
   let out = Object.assign({}, base, d);
-  out.schema = 25;
+  out.schema = 26;
   if(!Array.isArray(out.accounts) || !out.accounts.length) out.accounts = base.accounts;
   if(!out.active) out.active = out.accounts[0].id;
   if(!out.cats || !out.cats.out || !out.cats.in) out.cats = {out:[...DEFAULT_CATS.out], in:[...DEFAULT_CATS.in]};
@@ -1347,7 +1357,7 @@ function removePin(){ if(!hasPin()) return; if(!safeConfirm('PIN حذف شود؟
 // ============ لایسنس ============
 const LICENSE_KEY = 'familyAccLicense';
 const OWNER_MASTER_CODE = 'MOHAMMAD-FAMILY-MASTER';
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const GUEST_DAYS = 30;
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
@@ -1608,7 +1618,7 @@ window.addEventListener('load', async () => {
   if (location.search.includes('share-target')) {
     try {
       const keys = await caches.keys();
-      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v3.8.0');
+      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v3.9.0');
       const shared = await mediaCache.match('shared-receipt');
       if (shared) {
         const blob = await shared.blob();
@@ -1723,7 +1733,7 @@ function renderStore(){
 }
 function renderStoreCount(){ let el = $('storeCountHint'); if(el) el.textContent = `${faNum(DB.data.store.length)} کالا در انبار`; }
 
-// ============ هشدار موجودی انبار (نسخه جدید) ============
+// ============ هشدار موجودی انبار ============
 function renderLowAlert(){
   let el = $('lowAlert'); if(!el) return;
   let lows = sortedStore().filter(isLow);
@@ -2584,6 +2594,88 @@ function printPartyDetail(){
   printDetailReport('👤 گزارش طرف: ' + p.name, list, 'بازه: ' + rangeLabel());
 }
 
+// ============ 🆕 چاپ لیست خرید (تغییر جدید) ============
+function printLowStock(){
+  let lows = sortedStore().filter(isLow);
+  if(!lows.length){
+    toast('⚠️ هیچ کالایی به حد هشدار نرسیده — لیست خرید خالی است');
+    return;
+  }
+  let acc = DB.data.accounts.find(a => a.id === DB.data.active);
+  let rowsHtml = lows.map((s, i) => {
+    let qty = itemQty(s);
+    let low = s.low || 0;
+    let need = Math.max(0, low - qty);
+    return `<tr><td>${faNum(i+1)}</td><td style="font-weight:bold">${esc(s.name)}</td><td>${esc(s.unit)}</td><td style="color:#d64545">${faNum(qty)}</td><td>${faNum(low)}</td><td style="color:#d64545;font-weight:bold;background:#fff4e0">${faNum(need)}</td></tr>`;
+  }).join('');
+  
+  let html = `<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="UTF-8">
+    <title>لیست خرید اقلام کم‌موجود</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    <style>
+      body{font-family:Vazirmatn,Tahoma,sans-serif;padding:24px;color:#222;background:#fff}
+      .header{text-align:center;padding-bottom:16px;border-bottom:3px solid #2d6cdf;margin-bottom:20px}
+      .logo{font-size:48px;line-height:1}
+      h1{margin:8px 0;color:#2d6cdf;font-size:24px}
+      h3{margin:8px 0;color:#2d6cdf;font-size:18px}
+      .sub{color:#666;font-size:13px;margin:4px 0}
+      .summary{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+      .box{flex:1;min-width:140px;padding:12px;border-radius:8px;border:1px solid #ddd;text-align:center;background:#f8faff}
+      .box .l{font-size:12px;color:#666}
+      .box .v{font-size:18px;font-weight:bold;margin-top:4px;color:#d64545}
+      table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+      th,td{border:1px solid #ddd;padding:10px;text-align:center}
+      th{background:#e8f0fe;color:#1a4a9e;font-weight:bold}
+      tr:hover{background:#f8faff}
+      .footer{margin-top:24px;text-align:center;font-size:11px;color:#999;border-top:1px dashed #ddd;padding-top:12px}
+    </style></head><body>
+    <div class="header">
+      <div class="logo">🛒</div>
+      <h1>حساب خانواده</h1>
+      <h3>🛒 لیست خرید اقلام کم‌موجود</h3>
+      <div class="sub">حساب: ${esc(acc ? acc.name : '—')} · تاریخ چاپ: ${todayJ()}</div>
+    </div>
+    <div class="summary">
+      <div class="box"><div class="l">تعداد اقلام</div><div class="v">${faNum(lows.length)}</div></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:40px">#</th>
+          <th>نام کالا</th>
+          <th style="width:80px">واحد</th>
+          <th style="width:80px">موجودی</th>
+          <th style="width:80px">حد هشدار</th>
+          <th style="width:100px;background:#f0b64a;color:#5b3a00">نیاز به خرید</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="footer">حساب خانواده · ${todayJ()}</div>
+    <script>setTimeout(()=>{window.print();}, 500);<\/script>
+    </body></html>`;
+  
+  let w = window.open('', '_blank');
+  if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
+  w.document.write(html);
+  w.document.close();
+}
+
+// ============ 🆕 نمایش/بستن لیست کالاها (تغییر جدید) ============
+function toggleStoreList(){
+  let card = $('storeListCard');
+  let btn = $('toggleStoreListBtn');
+  if(!card || !btn) return;
+  if(card.style.display === 'none'){
+    card.style.display = 'block';
+    btn.textContent = '✕ بستن لیست';
+    try{ renderStore(); }catch(e){}
+  } else {
+    card.style.display = 'none';
+    btn.textContent = '📋 نمایش لیست کالاها';
+  }
+}
+
 // ============ UI ============
 function applyFont(f){
   DB.data.ui.font = f || 'Vazirmatn';
@@ -2707,7 +2799,7 @@ function updateCloudStatus(){
   if(btn) btn.style.display = syncFileHandle ? 'block' : 'none';
 }
 
-// ============ پشتیبان JSON (تغییر ۱ و ۲) ============
+// ============ پشتیبان JSON ============
 let afterBackupExit = false;
 
 function openSaveBackupDialog(withExit){
@@ -2717,7 +2809,6 @@ function openSaveBackupDialog(withExit){
   let hh = pad2(now.getHours());
   let mm = pad2(now.getMinutes());
   let n = $('backupName');
-  // ✅ تغییر ۲: نام فایل به فرمت Hfa1405-09-17-17-15
   if(n) n.value = `Hfa${jy}-${jm}-${jd}-${hh}-${mm}`;
   $('saveBackupBg').classList.add('show');
 }
@@ -2833,7 +2924,7 @@ async function resetAll(){
 
 function showAbout(){
   let c = $('aboutCustomText');
-  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۳.۸';
+  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۳.۹';
   $('aboutBg').classList.add('show');
 }
 
@@ -3019,7 +3110,6 @@ async function deleteDoc(){
 }
 
 // ============ مدیریت دسته‌ها، صاحبان، زیردسته‌های مدارک ============
-
 function renderDocCatList(){
   const el = $('docCatList'); if(!el) return;
   const cats = DB.data.docCategories || [];
@@ -3291,7 +3381,6 @@ async function encBackupDo(){
     const encrypted = await encryptData(compressed, p1);
     
     const blob = new Blob([encrypted], {type: 'application/octet-stream'});
-    // ✅ تغییر ۱: نام فایل به فرمت Hfa1405-09-17-17-15
     const [jy, jm, jd] = todayJ().split('/');
     const now = new Date();
     const hh = pad2(now.getHours());
@@ -3560,6 +3649,10 @@ function bindEvents(){
   on('qsItemId','change', updateQsQtyHint);
   on('qsCancelBtn','click', () => $('quickStockBg').classList.remove('show'));
   on('qsOkBtn','click', confirmQuickStock);
+
+  // 🆕 دکمه‌های جدید انبار
+  on('printLowStockBtn','click', printLowStock);
+  on('toggleStoreListBtn','click', toggleStoreList);
 
   // یادداشت
   on('addNoteBtn','click', addOrUpdateNote);
