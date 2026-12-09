@@ -96,7 +96,7 @@
   .logRow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding:5px 0;font-size:12px}
   .tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10px;margin-left:4px}
   .tag.in{background:#e3f6ea;color:var(--ok)}.tag.out{background:#fbe6e6;color:var(--bad)}
-  .lowAlert{background:#fff4e0;border:2px solid #f0b64a;border-radius:12px;padding:10px;margin-bottom:12px;color:#5b3a00;cursor:pointer}
+  .lowAlert{background:#fff4e0;border:2px solid #f0b64a;border-radius:12px;padding:10px;margin-bottom:12px;color:#5b3a00}
   .lowAlert h3{margin:0 0 6px;color:#a35c00;font-size:calc(var(--fs) - 1px)}
   .lowAlert .lowRow{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px dashed #f2dcaa}
   .lowTag{display:inline-block;background:#fbe6e6;color:var(--bad);border-radius:6px;padding:1px 6px;font-size:10px;margin-right:4px}
@@ -347,7 +347,6 @@
     <div class="card">
       <h3>مدیریت انبار</h3>
       <div class="storeCountBadge" id="storeCountHint">۰ کالا در انبار</div>
-      <button class="manageBtn" id="openStoreMgmtBtn">📦 مشاهده / ویرایش / حذف کالاها</button>
       <div class="row" style="margin-top:8px">
         <button class="sec" id="printLowStockBtn">🖨️ چاپ لیست خرید</button>
         <button class="sec" id="toggleStoreListBtn">✕ بستن لیست</button>
@@ -519,7 +518,7 @@
     <div class="card" id="aboutTextCard">
       <h3>ℹ️ متن «درباره»</h3>
       <div class="hint" style="margin-bottom:8px">متنی که در پنجره درباره نمایش داده می‌شود</div>
-      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۳.۹..."></textarea>
+      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۴.۰..."></textarea>
       <button class="sec" id="saveAboutBtn" style="width:100%;margin-top:6px">💾 ذخیره متن</button>
     </div>
 
@@ -665,7 +664,7 @@
     <div style="text-align:center;padding:8px 0">
       <div style="font-size:52px;line-height:1">🏠</div>
       <h3 style="margin:8px 0 4px;color:var(--pri);font-size:18px">حساب خانواده</h3>
-      <div class="mut" style="margin-bottom:12px">نسخه ۳.۹</div>
+      <div class="mut" style="margin-bottom:12px">نسخه ۴.۰</div>
     </div>
     <div id="aboutCustomText" style="font-size:13px;line-height:1.9;white-space:pre-wrap;text-align:right;padding:10px;background:var(--chip);border-radius:10px;margin-bottom:10px"></div>
     <div class="actions"><button class="sec" id="aboutCloseBtn">بستن</button><button id="aboutBackBtn">🏠 بازگشت</button></div>
@@ -714,15 +713,6 @@
     <input id="qsNote" placeholder="توضیح">
     <div class="filterLabel">تاریخ</div><button class="dateBtn empty" id="qsDateBtn">انتخاب تاریخ</button>
     <div class="actions"><button class="sec" id="qsCancelBtn">انصراف</button><button id="qsOkBtn">ثبت</button></div>
-  </div>
-</div>
-
-<div class="modal-bg" id="storeMgmtBg">
-  <div class="modal" style="max-width:440px">
-    <h4>📦 مدیریت کالاها</h4>
-    <input id="sSearch" placeholder="جست‌وجو...">
-    <div id="listStore"></div>
-    <div class="actions"><button class="sec" id="storeMgmtCloseBtn">بستن</button></div>
   </div>
 </div>
 
@@ -829,6 +819,28 @@
     <h4 id="lowTitle">حد هشدار</h4>
     <input id="lowInput" type="text" inputmode="numeric" placeholder="حد">
     <div class="actions"><button class="sec" id="lowCancelBtn">انصراف</button><button id="lowOkBtn">ذخیره</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="editItemBg">
+  <div class="modal">
+    <h4>✏️ ویرایش کالا</h4>
+    <input type="hidden" id="eiId">
+    <div class="filterLabel">نام کالا</div>
+    <input id="eiName" placeholder="نام کالا" autocomplete="off">
+    <div class="filterLabel">واحد</div>
+    <input id="eiUnit" placeholder="واحد (مثلاً کیلوگرم)">
+    <div class="filterLabel">دسته</div>
+    <select id="eiCat"></select>
+    <div class="filterLabel">زیردسته</div>
+    <select id="eiSubcat"></select>
+    <div class="filterLabel">حد هشدار (اختیاری)</div>
+    <input id="eiLow" type="text" inputmode="numeric" placeholder="حد هشدار">
+    <div class="hint" id="eiErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
+    <div class="actions">
+      <button class="sec" id="eiCancelBtn">انصراف</button>
+      <button id="eiSaveBtn">ذخیره تغییرات</button>
+    </div>
   </div>
 </div>
 
@@ -1179,7 +1191,7 @@ const AUTO_BACKUP_KEY = 'familyAccAutoBackups';
 
 function defaultData(){
   return {
-    schema: 26,
+    schema: 27,
     accounts: [{id:'a'+Date.now(), name:'خانوار'}],
     active: null,
     trans: [], people: [], store: [], parties: [], buyerCodes: [],
@@ -1193,7 +1205,7 @@ function defaultData(){
     reportFilter: {fromJ:null, toJ:null},
     ui: {font:'Vazirmatn', fs:14, theme:'light', lang:'fa'},
     autoBackup: true,
-    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۳.۹',
+    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۴.۰',
     recurring: [], recurringLastRun: {}
   };
 }
@@ -1213,7 +1225,7 @@ const DB = {
     }catch(e){ console.error('DB load error:', e); this.data = defaultData(); if(!this.data.active) this.data.active = this.data.accounts[0].id; }
   },
   async save(){
-    try{ this.data.schema = 26; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
+    try{ this.data.schema = 27; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
   },
   toJSON(){ return this.data; }
 };
@@ -1223,7 +1235,7 @@ function migrate(d){
   let base = defaultData();
   if(!d || typeof d !== 'object') d = {};
   let out = Object.assign({}, base, d);
-  out.schema = 26;
+  out.schema = 27;
   if(!Array.isArray(out.accounts) || !out.accounts.length) out.accounts = base.accounts;
   if(!out.active) out.active = out.accounts[0].id;
   if(!out.cats || !out.cats.out || !out.cats.in) out.cats = {out:[...DEFAULT_CATS.out], in:[...DEFAULT_CATS.in]};
@@ -1357,7 +1369,7 @@ function removePin(){ if(!hasPin()) return; if(!safeConfirm('PIN حذف شود؟
 // ============ لایسنس ============
 const LICENSE_KEY = 'familyAccLicense';
 const OWNER_MASTER_CODE = 'MOHAMMAD-FAMILY-MASTER';
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 const GUEST_DAYS = 30;
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
@@ -1618,7 +1630,7 @@ window.addEventListener('load', async () => {
   if (location.search.includes('share-target')) {
     try {
       const keys = await caches.keys();
-      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v3.9.0');
+      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v4.0.0');
       const shared = await mediaCache.match('shared-receipt');
       if (shared) {
         const blob = await shared.blob();
@@ -1713,18 +1725,18 @@ function renderTrans(){
   el.querySelectorAll('[data-view-receipt]').forEach(b => b.addEventListener('click', () => viewReceiptModal(+b.getAttribute('data-view-receipt'))));
 }
 
-// ============ رندر انبار ============
+// ============ رندر انبار (با دکمه ✏️ ویرایش) ============
 function renderStore(){
   let el = $('listStore'); if(!el) return;
-  let q = ($('sSearch') && $('sSearch').value || '').trim();
-  let list = sortedStore(); if(q) list = list.filter(s => (s.name||'').includes(q));
+  let list = sortedStore();
   if(!list.length){ el.innerHTML = '<div class="mut">کالایی نیست</div>'; return; }
   el.innerHTML = list.map(s => {
     let qty = itemQty(s), low = isLow(s);
     let inR = itemInRange(s), outR = itemOutRange(s);
     let catTag = s.cat ? `<span class="storeItemCatTag">📁 ${esc(s.cat)}${s.subcat?'/'+esc(s.subcat):''}</span>` : '';
-    return `<div style="border-bottom:1px dashed var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><div>${catTag}<b>${esc(s.name)}</b> ${low?'<span class="lowTag">کم</span>':''} <span class="mut">(${faNum(qty)} ${esc(s.unit)})</span></div><div style="display:flex;gap:4px"><button class="sec mini" data-in="${s.id}">➕</button><button class="sec mini" data-out="${s.id}">➖</button><button class="sec mini" data-low="${s.id}">⚙️</button><button class="sec mini" data-log="${s.id}">📋</button><button class="del" data-item="${s.id}">✕</button></div></div><div class="mut" style="margin-top:4px">حد: ${(s.low||0)>0?faNum(s.low):'غیرفعال'} | بازه: +${faNum(inR)} / −${faNum(outR)}</div></div>`;
+    return `<div style="border-bottom:1px dashed var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><div>${catTag}<b>${esc(s.name)}</b> ${low?'<span class="lowTag">کم</span>':''} <span class="mut">(${faNum(qty)} ${esc(s.unit)})</span></div><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="sec mini" data-edit-item="${s.id}" title="ویرایش کالا">✏️</button><button class="sec mini" data-in="${s.id}" title="ورود">➕</button><button class="sec mini" data-out="${s.id}" title="خروج">➖</button><button class="sec mini" data-low="${s.id}" title="حد هشدار">⚙️</button><button class="sec mini" data-log="${s.id}" title="تاریخچه">📋</button><button class="del" data-item="${s.id}" title="حذف">✕</button></div></div><div class="mut" style="margin-top:4px">حد: ${(s.low||0)>0?faNum(s.low):'غیرفعال'} | بازه: +${faNum(inR)} / −${faNum(outR)}</div></div>`;
   }).join('');
+  el.querySelectorAll('[data-edit-item]').forEach(b => b.addEventListener('click', () => openEditItem(+b.getAttribute('data-edit-item'))));
   el.querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => openStoreMove(+b.getAttribute('data-in'), 'in')));
   el.querySelectorAll('[data-out]').forEach(b => b.addEventListener('click', () => openStoreMove(+b.getAttribute('data-out'), 'out')));
   el.querySelectorAll('[data-low]').forEach(b => b.addEventListener('click', () => openLowModal(+b.getAttribute('data-low'))));
@@ -1738,7 +1750,7 @@ function renderLowAlert(){
   let el = $('lowAlert'); if(!el) return;
   let lows = sortedStore().filter(isLow);
   if(!lows.length){ el.style.display = 'none'; el.innerHTML = ''; return; }
-  el.style.display = 'block'; el.onclick = () => openStoreMgmt();
+  el.style.display = 'block';
   el.innerHTML = '<h3>⚠️ ('+faNum(lows.length)+') — هشدار موجودی</h3>' + lows.map(s => {
     let qty = itemQty(s);
     let low = s.low || 0;
@@ -2143,7 +2155,56 @@ async function addItem(){
 
 async function delItem(id){ if(!safeConfirm('حذف کالا؟')) return; DB.data.store = DB.data.store.filter(s => s.id !== id); await DB.save(); await renderAll(); }
 
-function openStoreMgmt(){ $('sSearch').value=''; renderStore(); $('storeMgmtBg').classList.add('show'); }
+// ============ ✏️ ویرایش کالا (توابع جدید) ============
+let eiCurrentId = null;
+
+function renderEditItemCatOptions(catVal, subVal){
+  let cS = $('eiCat'), sS = $('eiSubcat');
+  if(!cS || !sS) return;
+  let list = DB.data.cats.out || [];
+  cS.innerHTML = '<option value="">— بدون دسته —</option>' + list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if(catVal && list.includes(catVal)) cS.value = catVal; else cS.value = '';
+  let cat = cS.value;
+  let subs = (cat && DB.data.subcats.out && DB.data.subcats.out[cat]) || [];
+  sS.innerHTML = '<option value="">— بدون زیردسته —</option>' + subs.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if(subVal && subs.includes(subVal)) sS.value = subVal; else sS.value = '';
+}
+
+function openEditItem(id){
+  let s = DB.data.store.find(x => x.id === id);
+  if(!s){ toast('کالا یافت نشد'); return; }
+  eiCurrentId = id;
+  $('eiId').value = id;
+  $('eiName').value = s.name || '';
+  $('eiUnit').value = s.unit || '';
+  $('eiLow').value = s.low > 0 ? s.low.toLocaleString('en-US') : '';
+  $('eiErr').textContent = '';
+  renderEditItemCatOptions(s.cat || '', s.subcat || '');
+  $('editItemBg').classList.add('show');
+  setTimeout(() => { try{ $('eiName').focus(); }catch(e){} }, 100);
+}
+
+async function saveEditItem(){
+  if(!eiCurrentId) return;
+  let s = DB.data.store.find(x => x.id === eiCurrentId);
+  if(!s){ $('eiErr').textContent = 'کالا یافت نشد'; return; }
+  let newName = ($('eiName').value || '').trim();
+  if(!newName){ $('eiErr').textContent = 'نام کالا را وارد کنید'; return; }
+  // چک تکراری
+  let dup = DB.data.store.find(x => x.id !== eiCurrentId && (x.name||'').trim() === newName);
+  if(dup){ $('eiErr').textContent = 'کالایی با این نام قبلاً وجود دارد'; return; }
+  s.name = newName;
+  s.unit = ($('eiUnit').value || '').trim() || 'عدد';
+  s.cat = $('eiCat').value || '';
+  s.subcat = $('eiSubcat').value || '';
+  s.low = parseAmount($('eiLow').value);
+  $('eiErr').textContent = '';
+  await DB.save();
+  $('editItemBg').classList.remove('show');
+  eiCurrentId = null;
+  await renderAll();
+  toast('✅ کالا ویرایش شد');
+}
 
 function updateQsQtyHint(){ let s = DB.data.store.find(x => String(x.id) === String($('qsItemId').value)); let h = $('qsQtyHint'); if(h) h.textContent = s ? `موجودی: ${faNum(itemQty(s))} ${esc(s.unit)}` : ''; }
 function openQuickStock(){ if(!DB.data.store.length){ toast('ابتدا کالا'); return; } openQuickStockFor(null); }
@@ -2594,7 +2655,7 @@ function printPartyDetail(){
   printDetailReport('👤 گزارش طرف: ' + p.name, list, 'بازه: ' + rangeLabel());
 }
 
-// ============ 🆕 چاپ لیست خرید (تغییر جدید) ============
+// ============ چاپ لیست خرید ============
 function printLowStock(){
   let lows = sortedStore().filter(isLow);
   if(!lows.length){
@@ -2661,7 +2722,7 @@ function printLowStock(){
   w.document.close();
 }
 
-// ============ 🆕 نمایش/بستن لیست کالاها (تغییر جدید) ============
+// ============ نمایش/بستن لیست کالاها ============
 function toggleStoreList(){
   let card = $('storeListCard');
   let btn = $('toggleStoreListBtn');
@@ -2924,7 +2985,7 @@ async function resetAll(){
 
 function showAbout(){
   let c = $('aboutCustomText');
-  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۳.۹';
+  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۴.۰';
   $('aboutBg').classList.add('show');
 }
 
@@ -3530,7 +3591,7 @@ function bindEvents(){
   document.querySelectorAll('.fsBtns button').forEach(b => b.addEventListener('click', () => applyFontSize(+b.dataset.fs)));
 
   // فرمت مبلغ
-  ['tAmount','etAmount','sLow','smAmount','lowInput','qsAmount','tStoreQty'].forEach(id => { let el = $(id); if(el) el.addEventListener('input', () => formatAmount(el)); });
+  ['tAmount','etAmount','sLow','smAmount','lowInput','qsAmount','tStoreQty','eiLow'].forEach(id => { let el = $(id); if(el) el.addEventListener('input', () => formatAmount(el)); });
 
   // تراکنش
   on('addTransBtn','click', addTrans);
@@ -3604,7 +3665,6 @@ function bindEvents(){
   on('addItemBtn','click', addItem);
   on('sName','keypress', e => { if(e.key === 'Enter') addItem(); });
   on('sUnit','keypress', e => { if(e.key === 'Enter') addItem(); });
-  on('sSearch','input', renderStore);
   on('sName','input', updateStoreNameHint);
   on('sName','change', updateStoreNameHint);
   on('sCat','change', () => {
@@ -3643,12 +3703,15 @@ function bindEvents(){
   on('logCloseBtn','click', () => $('storeLogBg').classList.remove('show'));
   on('lowOkBtn','click', saveLow);
   on('lowCancelBtn','click', () => $('lowModalBg').classList.remove('show'));
-  on('openStoreMgmtBtn','click', openStoreMgmt);
-  on('storeMgmtCloseBtn','click', () => $('storeMgmtBg').classList.remove('show'));
-  on('quickStockBtn','click', openQuickStock);
-  on('qsItemId','change', updateQsQtyHint);
-  on('qsCancelBtn','click', () => $('quickStockBg').classList.remove('show'));
-  on('qsOkBtn','click', confirmQuickStock);
+
+  // 🆕 مودال ویرایش کالا
+  on('eiCancelBtn','click', () => { $('editItemBg').classList.remove('show'); eiCurrentId = null; });
+  on('eiSaveBtn','click', saveEditItem);
+  on('eiCat','change', () => {
+    let cat = $('eiCat').value;
+    let subs = (cat && DB.data.subcats.out && DB.data.subcats.out[cat]) || [];
+    $('eiSubcat').innerHTML = '<option value="">— بدون زیردسته —</option>' + subs.map(s => `<option>${esc(s)}</option>`).join('');
+  });
 
   // 🆕 دکمه‌های جدید انبار
   on('printLowStockBtn','click', printLowStock);
