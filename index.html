@@ -34,7 +34,6 @@
   button.mini{width:auto;padding:6px 10px;font-size:12px}
   .icon{border:none !important;background:transparent !important;cursor:pointer;font-size:15px;padding:6px 8px;border-radius:10px;color:#94a3b8;width:auto !important;margin:0 !important;flex:none !important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
   .icon:hover{background:var(--chip) !important;color:var(--pri) !important}
-  .icon.danger:hover{background:#fee2e2 !important;color:var(--bad) !important}
   .row{display:flex;gap:8px}.row>*{flex:1}
   .item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding:7px 0;font-size:calc(var(--fs) - 1px)}
   .item:last-child{border:none}
@@ -518,7 +517,7 @@
     <div class="card" id="aboutTextCard">
       <h3>ℹ️ متن «درباره»</h3>
       <div class="hint" style="margin-bottom:8px">متنی که در پنجره درباره نمایش داده می‌شود</div>
-      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۴.۰..."></textarea>
+      <textarea id="aboutTextInput" placeholder="مثلاً: برنامه حسابداری خانواده، نسخه ۵.۰..."></textarea>
       <button class="sec" id="saveAboutBtn" style="width:100%;margin-top:6px">💾 ذخیره متن</button>
     </div>
 
@@ -558,7 +557,7 @@
 
     <div class="card">
       <h3>🔐 پشتیبان کامل (با مدارک)</h3>
-      <div class="hint" style="margin-bottom:8px">یک فایل رمزنگاری‌شده شامل داده‌ها و مدارک. نام فایل خودکار: Hfa + تاریخ + ساعت</div>
+      <div class="hint" style="margin-bottom:8px">یک فایل رمزنگاری‌شده شامل داده‌ها و مدارک. اگر حجم مدارک زیاد باشد، برنامه خودکار به چند بخش تقسیم می‌کند.</div>
       <button class="sec" id="encBackupBtn" style="width:100%">🔐 ساخت پشتیبان رمزنگاری‌شده</button>
       <button class="sec" id="encRestoreBtn" style="width:100%;margin-top:8px">🔓 بازیابی از فایل پشتیبان</button>
     </div>
@@ -664,7 +663,7 @@
     <div style="text-align:center;padding:8px 0">
       <div style="font-size:52px;line-height:1">🏠</div>
       <h3 style="margin:8px 0 4px;color:var(--pri);font-size:18px">حساب خانواده</h3>
-      <div class="mut" style="margin-bottom:12px">نسخه ۴.۰</div>
+      <div class="mut" style="margin-bottom:12px">نسخه ۵.۰</div>
     </div>
     <div id="aboutCustomText" style="font-size:13px;line-height:1.9;white-space:pre-wrap;text-align:right;padding:10px;background:var(--chip);border-radius:10px;margin-bottom:10px"></div>
     <div class="actions"><button class="sec" id="aboutCloseBtn">بستن</button><button id="aboutBackBtn">🏠 بازگشت</button></div>
@@ -1004,9 +1003,9 @@
 <div class="modal-bg" id="encRestoreBg">
   <div class="modal">
     <h4>🔓 بازیابی از پشتیبان</h4>
-    <p class="mut" style="font-size:12px;margin-bottom:10px">فایل پشتیبان را انتخاب کنید و رمز آن را وارد کنید.</p>
-    <div class="filterLabel">فایل پشتیبان</div>
-    <input type="file" id="encRestoreFile" accept=".hesab,.json,application/octet-stream,application/json">
+    <p class="mut" style="font-size:12px;margin-bottom:10px">فایل(های) پشتیبان را انتخاب کنید و رمز آن‌ها را وارد کنید. اگر پشتیبان چندبخشی است، همه بخش‌ها را یک‌جا انتخاب کنید.</p>
+    <div class="filterLabel">فایل(های) پشتیبان</div>
+    <input type="file" id="encRestoreFile" accept=".hesab,.json,application/octet-stream,application/json" multiple>
     <div class="filterLabel">رمز فایل</div>
     <input type="password" id="encRestorePass" placeholder="رمز فایل">
     <div class="hint" id="encRestoreErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
@@ -1179,6 +1178,18 @@ const DocDB = {
     let req = tx.objectStore(DOCDB_STORE).delete(key);
     req.onsuccess = () => res();
     req.onerror = () => rej(req.error);
+  }); },
+  async clear(){ if(!this.db) await this.open(); return new Promise((res, rej) => {
+    let tx = this.db.transaction(DOCDB_STORE, 'readwrite');
+    let req = tx.objectStore(DOCDB_STORE).clear();
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  }); },
+  async getAllKeys(){ if(!this.db) await this.open(); return new Promise((res, rej) => {
+    let tx = this.db.transaction(DOCDB_STORE, 'readonly');
+    let req = tx.objectStore(DOCDB_STORE).getAllKeys();
+    req.onsuccess = () => res(req.result || []);
+    req.onerror = () => rej(req.error);
   }); }
 };
 
@@ -1191,7 +1202,7 @@ const AUTO_BACKUP_KEY = 'familyAccAutoBackups';
 
 function defaultData(){
   return {
-    schema: 27,
+    schema: 28,
     accounts: [{id:'a'+Date.now(), name:'خانوار'}],
     active: null,
     trans: [], people: [], store: [], parties: [], buyerCodes: [],
@@ -1205,7 +1216,7 @@ function defaultData(){
     reportFilter: {fromJ:null, toJ:null},
     ui: {font:'Vazirmatn', fs:14, theme:'light', lang:'fa'},
     autoBackup: true,
-    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۴.۰',
+    aboutText: 'حساب خانواده — برنامهٔ مدیریت مالی خانواده.\n\nنسخه ۴.۱',
     recurring: [], recurringLastRun: {}
   };
 }
@@ -1225,7 +1236,7 @@ const DB = {
     }catch(e){ console.error('DB load error:', e); this.data = defaultData(); if(!this.data.active) this.data.active = this.data.accounts[0].id; }
   },
   async save(){
-    try{ this.data.schema = 27; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
+    try{ this.data.schema = 28; await IDB.set('main', this.data); if(this.data.autoBackup) await doAutoBackup(); await writeSyncFile(); }catch(e){ console.error('save error', e); }
   },
   toJSON(){ return this.data; }
 };
@@ -1235,7 +1246,7 @@ function migrate(d){
   let base = defaultData();
   if(!d || typeof d !== 'object') d = {};
   let out = Object.assign({}, base, d);
-  out.schema = 27;
+  out.schema = 28;
   if(!Array.isArray(out.accounts) || !out.accounts.length) out.accounts = base.accounts;
   if(!out.active) out.active = out.accounts[0].id;
   if(!out.cats || !out.cats.out || !out.cats.in) out.cats = {out:[...DEFAULT_CATS.out], in:[...DEFAULT_CATS.in]};
@@ -1369,7 +1380,7 @@ function removePin(){ if(!hasPin()) return; if(!safeConfirm('PIN حذف شود؟
 // ============ لایسنس ============
 const LICENSE_KEY = 'familyAccLicense';
 const OWNER_MASTER_CODE = 'MOHAMMAD-FAMILY-MASTER';
-const APP_VERSION = 9;
+const APP_VERSION = 11;
 const GUEST_DAYS = 30;
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
@@ -1630,7 +1641,7 @@ window.addEventListener('load', async () => {
   if (location.search.includes('share-target')) {
     try {
       const keys = await caches.keys();
-      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v4.0.0');
+      const mediaCache = await caches.open(keys.find(k => k.startsWith('hesab-media')) || 'hesab-media-v5.0.0');
       const shared = await mediaCache.match('shared-receipt');
       if (shared) {
         const blob = await shared.blob();
@@ -1725,7 +1736,7 @@ function renderTrans(){
   el.querySelectorAll('[data-view-receipt]').forEach(b => b.addEventListener('click', () => viewReceiptModal(+b.getAttribute('data-view-receipt'))));
 }
 
-// ============ رندر انبار (با دکمه ✏️ ویرایش) ============
+// ============ رندر انبار ============
 function renderStore(){
   let el = $('listStore'); if(!el) return;
   let list = sortedStore();
@@ -1972,7 +1983,7 @@ function updateFilterPreview(){
   else el.textContent = 'هنوز تاریخ انتخاب نشده';
 }
 
-// ============ رندر طرف‌ها و یادداشت ============
+// ============ رندر طرف‌ها ============
 function renderPartyMgmtList(){
   let el = $('partyMgmtList'); if(!el) return;
   let q = ($('pSearch') && $('pSearch').value || '').trim();
@@ -1991,6 +2002,7 @@ function renderPartyMgmtList(){
   el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delParty(b.getAttribute('data-del'))));
 }
 
+// ============ رندر یادداشت‌ها ============
 function renderNotes(){
   let el = $('notesList'); if(!el) return;
   let q = ($('noteSearch') && $('noteSearch').value || '').trim();
@@ -2155,7 +2167,7 @@ async function addItem(){
 
 async function delItem(id){ if(!safeConfirm('حذف کالا؟')) return; DB.data.store = DB.data.store.filter(s => s.id !== id); await DB.save(); await renderAll(); }
 
-// ============ ✏️ ویرایش کالا (توابع جدید) ============
+// ============ ویرایش کالا ============
 let eiCurrentId = null;
 
 function renderEditItemCatOptions(catVal, subVal){
@@ -2190,7 +2202,6 @@ async function saveEditItem(){
   if(!s){ $('eiErr').textContent = 'کالا یافت نشد'; return; }
   let newName = ($('eiName').value || '').trim();
   if(!newName){ $('eiErr').textContent = 'نام کالا را وارد کنید'; return; }
-  // چک تکراری
   let dup = DB.data.store.find(x => x.id !== eiCurrentId && (x.name||'').trim() === newName);
   if(dup){ $('eiErr').textContent = 'کالایی با این نام قبلاً وجود دارد'; return; }
   s.name = newName;
@@ -2669,7 +2680,6 @@ function printLowStock(){
     let need = Math.max(0, low - qty);
     return `<tr><td>${faNum(i+1)}</td><td style="font-weight:bold">${esc(s.name)}</td><td>${esc(s.unit)}</td><td style="color:#d64545">${faNum(qty)}</td><td>${faNum(low)}</td><td style="color:#d64545;font-weight:bold;background:#fff4e0">${faNum(need)}</td></tr>`;
   }).join('');
-  
   let html = `<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="UTF-8">
     <title>لیست خرید اقلام کم‌موجود</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
@@ -2715,7 +2725,6 @@ function printLowStock(){
     <div class="footer">حساب خانواده · ${todayJ()}</div>
     <script>setTimeout(()=>{window.print();}, 500);<\/script>
     </body></html>`;
-  
   let w = window.open('', '_blank');
   if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
   w.document.write(html);
@@ -2978,14 +2987,14 @@ async function restoreAutoBackup(){
 async function resetAll(){
   if(!safeConfirm('همه داده پاک شوند؟')) return;
   try{ await IDB.del('main'); }catch(e){}
-  try{ await DocDB.open(); await new Promise((res, rej) => { let tx = DocDB.db.transaction(DOCDB_STORE, 'readwrite'); let req = tx.objectStore(DOCDB_STORE).clear(); req.onsuccess = () => res(); req.onerror = () => rej(req.error); }); }catch(e){}
+  try{ await DocDB.clear(); }catch(e){}
   try{ localStorage.removeItem('familyAcc'); localStorage.removeItem(AUTO_BACKUP_KEY); }catch(e){}
   location.reload();
 }
 
 function showAbout(){
   let c = $('aboutCustomText');
-  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۴.۰';
+  if(c) c.textContent = DB.data.aboutText || 'حساب خانواده — نسخه ۵.۰';
   $('aboutBg').classList.add('show');
 }
 
@@ -3006,48 +3015,34 @@ async function addDocOpen(){
 async function saveDocFromForm(){
   const file = $('docFileInput').files[0];
   if(!file){ $('addDocErr').textContent = 'یک فایل انتخاب کنید'; return; }
-  
   const MAX_SOFT = 100 * 1024 * 1024;
   if(file.size > MAX_SOFT){
     toast('⚠️ فایل خیلی بزرگ است (بیشتر از ۱۰۰ مگابایت)');
   }
-  
   let name = ($('docName').value || '').trim();
   if(!name) name = file.name;
   const category = $('docCategory').value || '';
   const owner = $('docOwner').value || '';
   const subcat = $('docSubcat').value || '';
   const note = ($('docNote').value || '').trim();
-  
   $('addDocSaveBtn').disabled = true;
   $('addDocSaveBtn').textContent = 'در حال ذخیره...';
   $('addDocErr').textContent = '';
-  
   try {
     let processed = file;
     if(file.type && file.type.startsWith('image/')) {
       try { processed = await compressImage(file, 2000, 0.85); } catch(e) { processed = file; }
     }
-    
     const id = 'doc-' + Date.now() + '-' + Math.floor(Math.random()*1000);
     const fileKey = id;
-    
     await DocDB.set(fileKey, processed);
-    
     DB.data.documents.push({
-      id,
-      fileKey,
-      name,
-      category,
-      owner,
-      subcat,
-      note,
+      id, fileKey, name, category, owner, subcat, note,
       dateJ: todayJ(),
       type: processed.type || file.type || 'application/octet-stream',
       size: processed.size || file.size,
       createdAt: Date.now()
     });
-    
     await DB.save();
     $('addDocBg').classList.remove('show');
     await renderDocs();
@@ -3064,29 +3059,21 @@ async function saveDocFromForm(){
 async function openDocView(docId){
   const d = (DB.data.documents||[]).find(x => x.id === docId);
   if(!d){ toast('مدرک یافت نشد'); return; }
-  
   if(currentDocUrl) { try{ URL.revokeObjectURL(currentDocUrl); }catch(e){} currentDocUrl = null; }
   currentDocBlob = null; currentDocMeta = null;
-  
   $('docViewTitle').textContent = d.name || 'مدرک';
   $('docViewBody').innerHTML = '<div class="mut" style="padding:20px">در حال بارگذاری...</div>';
   $('docViewBg').classList.add('show');
-  
   try {
     const blob = await DocDB.get(d.fileKey);
     if(!blob){
-      $('docViewBody').innerHTML = '<div class="mut" style="color:var(--bad);padding:20px">فایل در حافظه یافت نشد</div>';
+      $('docViewBody').innerHTML = '<div class="mut" style="color:var(--bad);padding:20px">فایل در حافظه یافت نشد<br><span style="font-size:11px">ممکن است فایل در پشتیبان ذخیره نشده باشد</span></div>';
       return;
     }
-    
     const url = URL.createObjectURL(blob);
-    currentDocUrl = url;
-    currentDocBlob = blob;
-    currentDocMeta = d;
-    
+    currentDocUrl = url; currentDocBlob = blob; currentDocMeta = d;
     const isImg = (d.type||'').startsWith('image/');
     const isPdf = d.type === 'application/pdf';
-    
     if(isImg) {
       $('docViewBody').innerHTML = `<img src="${url}" style="max-width:100%;max-height:65vh;border-radius:8px;display:block;margin:0 auto" alt="">`;
     } else if(isPdf) {
@@ -3106,27 +3093,16 @@ async function shareDoc(){
     const fileName = currentDocMeta.name || 'document';
     const fileType = currentDocMeta.type || currentDocBlob.type || 'application/octet-stream';
     const fileObj = new File([currentDocBlob], fileName, {type: fileType});
-    
     if(navigator.canShare && navigator.canShare({files: [fileObj]})) {
-      await navigator.share({
-        files: [fileObj],
-        title: currentDocMeta.name,
-        text: currentDocMeta.note || ''
-      });
+      await navigator.share({ files: [fileObj], title: currentDocMeta.name, text: currentDocMeta.note || '' });
       toast('✅ اشتراک‌گذاری شد');
     } else if(navigator.share) {
-      await navigator.share({
-        title: currentDocMeta.name,
-        text: (currentDocMeta.note || '') + ' — فایل در برنامه حساب خانواده'
-      });
+      await navigator.share({ title: currentDocMeta.name, text: (currentDocMeta.note || '') + ' — فایل در برنامه حساب خانواده' });
       toast('✅ اشتراک‌گذاری متن شد');
     } else {
       const a = document.createElement('a');
-      a.href = currentDocUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      a.href = currentDocUrl; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
       toast('📥 فایل دانلود شد');
     }
   } catch(e) {
@@ -3140,7 +3116,6 @@ function printDoc(){
   const isPdf = currentDocMeta.type === 'application/pdf';
   const w = window.open('', '_blank');
   if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
-  
   if(isImg) {
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(currentDocMeta.name)}</title><style>body{margin:0;padding:20px;text-align:center;font-family:sans-serif}img{max-width:100%;max-height:calc(100vh - 40px);border-radius:4px}h2{font-size:16px;color:#333}</style></head><body><h2>${esc(currentDocMeta.name)}</h2><img src="${currentDocUrl}" onload="setTimeout(()=>{window.print();},400)"></body></html>`);
   } else if(isPdf) {
@@ -3171,14 +3146,16 @@ async function deleteDoc(){
 }
 
 // ============ مدیریت دسته‌ها، صاحبان، زیردسته‌های مدارک ============
+
 function renderDocCatList(){
   const el = $('docCatList'); if(!el) return;
   const cats = DB.data.docCategories || [];
   if(!cats.length){ el.innerHTML = '<div class="mut" style="text-align:center;padding:12px">دسته‌ای وجود ندارد</div>'; return; }
   el.innerHTML = cats.map(c => {
     const cnt = (DB.data.documents||[]).filter(d => d.category === c).length;
-    return `<div class="item"><div><b>${esc(c)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><button class="del" data-del-cat="${esc(c)}" style="padding:5px 10px;font-size:12px">✕</button></div>`;
+    return `<div class="item" style="gap:6px"><div style="flex:1;min-width:0"><b>${esc(c)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><div style="display:flex;gap:3px;flex:none"><button class="sec mini" data-edit-cat="${esc(c)}" title="ویرایش نام" style="padding:5px 8px">✏️</button><button class="del" data-del-cat="${esc(c)}" style="padding:5px 10px;font-size:12px">✕</button></div></div>`;
   }).join('');
+  el.querySelectorAll('[data-edit-cat]').forEach(b => b.addEventListener('click', () => renameDocCategory(b.getAttribute('data-edit-cat'))));
   el.querySelectorAll('[data-del-cat]').forEach(b => b.addEventListener('click', () => deleteDocCategory(b.getAttribute('data-del-cat'))));
 }
 
@@ -3192,6 +3169,22 @@ async function addDocCategory(){
   renderDocCatList();
   renderDocCategoryOptions();
   toast('✅ دسته اضافه شد');
+}
+
+async function renameDocCategory(oldName){
+  let nn = prompt('نام جدید دسته:', oldName);
+  if(!nn || !nn.trim() || nn.trim() === oldName) return;
+  let name = nn.trim();
+  if((DB.data.docCategories||[]).includes(name)){ toast('این نام قبلاً وجود دارد'); return; }
+  let idx = (DB.data.docCategories||[]).indexOf(oldName);
+  if(idx === -1) return;
+  DB.data.docCategories[idx] = name;
+  (DB.data.documents||[]).forEach(d => { if(d.category === oldName) d.category = name; });
+  await DB.save();
+  renderDocCatList();
+  renderDocCategoryOptions();
+  await renderDocs();
+  toast('✅ دسته ویرایش شد');
 }
 
 async function deleteDocCategory(catName){
@@ -3214,8 +3207,9 @@ function renderDocOwnerList(){
   if(!owners.length){ el.innerHTML = '<div class="mut" style="text-align:center;padding:12px">صاحب مدرکی وجود ندارد</div>'; return; }
   el.innerHTML = owners.map(o => {
     const cnt = (DB.data.documents||[]).filter(d => d.owner === o).length;
-    return `<div class="item"><div>👤 <b>${esc(o)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><button class="del" data-del-owner="${esc(o)}" style="padding:5px 10px;font-size:12px">✕</button></div>`;
+    return `<div class="item" style="gap:6px"><div style="flex:1;min-width:0">👤 <b>${esc(o)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><div style="display:flex;gap:3px;flex:none"><button class="sec mini" data-edit-owner="${esc(o)}" title="ویرایش نام" style="padding:5px 8px">✏️</button><button class="del" data-del-owner="${esc(o)}" style="padding:5px 10px;font-size:12px">✕</button></div></div>`;
   }).join('');
+  el.querySelectorAll('[data-edit-owner]').forEach(b => b.addEventListener('click', () => renameDocOwner(b.getAttribute('data-edit-owner'))));
   el.querySelectorAll('[data-del-owner]').forEach(b => b.addEventListener('click', () => deleteDocOwner(b.getAttribute('data-del-owner'))));
 }
 
@@ -3229,6 +3223,22 @@ async function addDocOwner(){
   renderDocOwnerList();
   renderDocOwnerOptions();
   toast('✅ صاحب اضافه شد');
+}
+
+async function renameDocOwner(oldName){
+  let nn = prompt('نام جدید صاحب:', oldName);
+  if(!nn || !nn.trim() || nn.trim() === oldName) return;
+  let name = nn.trim();
+  if((DB.data.docOwners||[]).includes(name)){ toast('این نام قبلاً وجود دارد'); return; }
+  let idx = (DB.data.docOwners||[]).indexOf(oldName);
+  if(idx === -1) return;
+  DB.data.docOwners[idx] = name;
+  (DB.data.documents||[]).forEach(d => { if(d.owner === oldName) d.owner = name; });
+  await DB.save();
+  renderDocOwnerList();
+  renderDocOwnerOptions();
+  await renderDocs();
+  toast('✅ صاحب ویرایش شد');
 }
 
 async function deleteDocOwner(ownerName){
@@ -3251,8 +3261,9 @@ function renderDocSubcatList(){
   if(!subcats.length){ el.innerHTML = '<div class="mut" style="text-align:center;padding:12px">زیردسته‌ای وجود ندارد</div>'; return; }
   el.innerHTML = subcats.map(s => {
     const cnt = (DB.data.documents||[]).filter(d => d.subcat === s).length;
-    return `<div class="item"><div>🏷️ <b>${esc(s)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><button class="del" data-del-subcat="${esc(s)}" style="padding:5px 10px;font-size:12px">✕</button></div>`;
+    return `<div class="item" style="gap:6px"><div style="flex:1;min-width:0">🏷️ <b>${esc(s)}</b> <span class="mut">(${faNum(cnt)} مدرک)</span></div><div style="display:flex;gap:3px;flex:none"><button class="sec mini" data-edit-subcat="${esc(s)}" title="ویرایش نام" style="padding:5px 8px">✏️</button><button class="del" data-del-subcat="${esc(s)}" style="padding:5px 10px;font-size:12px">✕</button></div></div>`;
   }).join('');
+  el.querySelectorAll('[data-edit-subcat]').forEach(b => b.addEventListener('click', () => renameDocSubcat(b.getAttribute('data-edit-subcat'))));
   el.querySelectorAll('[data-del-subcat]').forEach(b => b.addEventListener('click', () => deleteDocSubcat(b.getAttribute('data-del-subcat'))));
 }
 
@@ -3266,6 +3277,22 @@ async function addDocSubcat(){
   renderDocSubcatList();
   renderDocSubcatOptions();
   toast('✅ زیردسته اضافه شد');
+}
+
+async function renameDocSubcat(oldName){
+  let nn = prompt('نام جدید زیردسته:', oldName);
+  if(!nn || !nn.trim() || nn.trim() === oldName) return;
+  let name = nn.trim();
+  if((DB.data.docSubcats||[]).includes(name)){ toast('این نام قبلاً وجود دارد'); return; }
+  let idx = (DB.data.docSubcats||[]).indexOf(oldName);
+  if(idx === -1) return;
+  DB.data.docSubcats[idx] = name;
+  (DB.data.documents||[]).forEach(d => { if(d.subcat === oldName) d.subcat = name; });
+  await DB.save();
+  renderDocSubcatList();
+  renderDocSubcatOptions();
+  await renderDocs();
+  toast('✅ زیردسته ویرایش شد');
 }
 
 async function deleteDocSubcat(subcatName){
@@ -3292,7 +3319,9 @@ function openDocCatMgmt(){
   $('docCatMgmtBg').classList.add('show');
 }
 
-// ============ پشتیبان رمزنگاری‌شده ============
+// ============ پشتیبان رمزنگاری‌شده (چندبخشی) ============
+const PART_SIZE_BYTES = 30 * 1024 * 1024;
+
 async function deriveKey(password, salt) {
   const enc = new TextEncoder();
   const km = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
@@ -3311,7 +3340,7 @@ async function encryptData(data, password) {
   const key = await deriveKey(password, salt);
   const encrypted = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, data);
   const combined = new Uint8Array(1 + 16 + 12 + encrypted.byteLength);
-  combined[0] = 1;
+  combined[0] = 2;
   combined.set(salt, 1);
   combined.set(iv, 17);
   combined.set(new Uint8Array(encrypted), 29);
@@ -3319,7 +3348,7 @@ async function encryptData(data, password) {
 }
 
 async function decryptData(combined, password) {
-  if(combined[0] !== 1) throw new Error('نسخه فایل نامعتبر است');
+  if(combined[0] !== 1 && combined[0] !== 2) throw new Error('نسخه فایل نامعتبر است');
   const salt = combined.slice(1, 17);
   const iv = combined.slice(17, 29);
   const ciphertext = combined.slice(29);
@@ -3387,10 +3416,15 @@ function base64ToBlob(dataUrl) {
   const base64 = parts[1];
   const mimeMatch = meta.match(/data:(.*?);/);
   const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-  const bin = atob(base64);
-  const arr = new Uint8Array(bin.length);
-  for(let i=0; i<bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], {type: mime});
+  const byteString = atob(base64);
+  const len = byteString.length;
+  const bytes = new Uint8Array(len);
+  const chunkSize = 1024 * 1024;
+  for(let i = 0; i < len; i += chunkSize) {
+    const end = Math.min(i + chunkSize, len);
+    for(let j = i; j < end; j++) bytes[j] = byteString.charCodeAt(j);
+  }
+  return new Blob([bytes], {type: mime});
 }
 
 function encBackupOpen(){
@@ -3405,76 +3439,131 @@ async function encBackupDo(){
   const p2 = $('encBackupPass2').value;
   if(!p1 || p1.length < 6){ $('encBackupErr').textContent = 'رمز باید حداقل ۶ کاراکتر باشد'; return; }
   if(p1 !== p2){ $('encBackupErr').textContent = 'تکرار رمز مطابقت ندارد'; return; }
-  
   $('encBackupOkBtn').disabled = true;
   $('encBackupOkBtn').textContent = 'در حال ساخت...';
   $('encBackupErr').textContent = '';
-  
   try {
     toast('در حال جمع‌آوری مدارک...');
     const docsFiles = {};
     const docsCount = (DB.data.documents||[]).length;
+    let totalBase64Size = 0;
     for(let i = 0; i < docsCount; i++) {
       const d = DB.data.documents[i];
       try {
         const blob = await DocDB.get(d.fileKey);
         if(blob) {
-          docsFiles[d.fileKey] = await blobToBase64(blob);
+          const b64 = await blobToBase64(blob);
+          docsFiles[d.fileKey] = b64;
+          totalBase64Size += b64.length;
         }
       } catch(e) { console.warn('miss doc:', d.fileKey, e); }
     }
-    
-    const payload = {
-      version: 1,
-      createdAt: Date.now(),
-      app: 'hesab-khanevade',
-      schema: DB.data.schema,
-      data: DB.data,
-      docFiles: docsFiles
-    };
-    
-    const jsonStr = JSON.stringify(payload);
-    toast('در حال فشرده‌سازی...');
-    const plainBytes = new TextEncoder().encode(jsonStr);
-    const compressed = await gzipCompress(plainBytes);
-    
-    toast('در حال رمزنگاری...');
-    const encrypted = await encryptData(compressed, p1);
-    
-    const blob = new Blob([encrypted], {type: 'application/octet-stream'});
+    toast('در حال ساخت پشتیبان...');
     const [jy, jm, jd] = todayJ().split('/');
     const now = new Date();
     const hh = pad2(now.getHours());
     const mm = pad2(now.getMinutes());
-    const fileName = `Hfa${jy}-${jm}-${jd}-${hh}-${mm}.hesab`;
-    
-    let saved = false;
-    if(window.showSaveFilePicker) {
-      try {
-        const h = await window.showSaveFilePicker({
-          suggestedName: fileName,
-          types: [{description: 'فایل پشتیبان رمزنگاری‌شده', accept: {'application/octet-stream': ['.hesab']}}]
-        });
-        const w = await h.createWritable();
-        await w.write(blob);
-        await w.close();
-        saved = true;
-      } catch(e) {
-        if(e.name === 'AbortError') { $('encBackupErr').textContent = 'ذخیره لغو شد'; return; }
-        console.error(e);
+    const partId = `Hfa${jy}-${jm}-${jd}-${hh}-${mm}`;
+    let parts = [];
+    if(totalBase64Size <= PART_SIZE_BYTES) {
+      parts = [{
+        data: DB.data,
+        docFiles: docsFiles,
+        partInfo: { current: 1, total: 1, partId, isFirst: true, isLast: true }
+      }];
+    } else {
+      const keys = Object.keys(docsFiles);
+      let currentChunk = 1;
+      let currentFiles = {};
+      let currentSize = 0;
+      for(let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const fileSize = docsFiles[k].length;
+        if(currentSize + fileSize > PART_SIZE_BYTES && Object.keys(currentFiles).length > 0) {
+          parts.push({
+            data: currentChunk === 1 ? DB.data : null,
+            docFiles: currentFiles,
+            partInfo: { current: currentChunk, total: 0, partId, isFirst: currentChunk === 1, isLast: false }
+          });
+          currentChunk++;
+          currentFiles = {};
+          currentSize = 0;
+        }
+        currentFiles[k] = docsFiles[k];
+        currentSize += fileSize;
       }
+      if(Object.keys(currentFiles).length > 0) {
+        parts.push({
+          data: currentChunk === 1 ? DB.data : null,
+          docFiles: currentFiles,
+          partInfo: { current: currentChunk, total: 0, partId, isFirst: currentChunk === 1, isLast: true }
+        });
+      }
+      const totalParts = parts.length;
+      parts.forEach(p => { p.partInfo.total = totalParts; });
     }
-    if(!saved) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 150);
+    const fileNames = [];
+    for(let pi = 0; pi < parts.length; pi++) {
+      const part = parts[pi];
+      $('encBackupOkBtn').textContent = `بخش ${pi+1} از ${parts.length}...`;
+      toast(`⚙️ ساخت بخش ${faNum(pi+1)} از ${faNum(parts.length)}...`);
+      const payload = {
+        version: 2,
+        createdAt: Date.now(),
+        app: 'hesab-khanevade',
+        schema: DB.data.schema,
+        partInfo: part.partInfo,
+        data: part.data,
+        docFiles: part.docFiles
+      };
+      const jsonStr = JSON.stringify(payload);
+      const plainBytes = new TextEncoder().encode(jsonStr);
+      const compressed = await gzipCompress(plainBytes);
+      const encrypted = await encryptData(compressed, p1);
+      const blob = new Blob([encrypted], {type: 'application/octet-stream'});
+      const fileName = parts.length === 1 
+        ? `${partId}.hesab`
+        : `${partId}-part${pi+1}.hesab`;
+      fileNames.push(fileName);
+      let saved = false;
+      if(window.showSaveFilePicker) {
+        try {
+          const h = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{description: 'فایل پشتیبان رمزنگاری‌شده', accept: {'application/octet-stream': ['.hesab']}}]
+          });
+          const w = await h.createWritable();
+          await w.write(blob);
+          await w.close();
+          saved = true;
+        } catch(e) {
+          if(e.name === 'AbortError') { $('encBackupErr').textContent = 'ذخیره لغو شد'; return; }
+          console.error(e);
+        }
+      }
+      if(!saved) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 150);
+        saved = true;
+      }
+      if(parts.length > 1) await new Promise(r => setTimeout(r, 300));
     }
-    
     $('encBackupBg').classList.remove('show');
-    toast('✅ فایل پشتیبان ساخته شد — ' + Math.round(blob.size/1024) + ' کیلوبایت');
+    if(parts.length === 1) {
+      toast(`✅ فایل پشتیبان ساخته شد — ${Math.round(totalBase64Size/1024/1024*10)/10} مگابایت`);
+    } else {
+      toast(`✅ ${faNum(parts.length)} فایل ساخته شد — همه را با هم نگه دارید`);
+    }
+    setTimeout(() => {
+      if(parts.length > 1) {
+        const msg = `✅ ${faNum(parts.length)} بخش ساخته شد:\n` + fileNames.map(f => '📁 ' + f).join('\n') + '\n\n⚠️ برای بازیابی، همه بخش‌ها را یک‌جا انتخاب کنید.';
+        toast(msg);
+      }
+    }, 1500);
   } catch(e) {
     console.error(e);
     $('encBackupErr').textContent = 'خطا: ' + (e.message || 'نامشخص');
@@ -3492,63 +3581,137 @@ function encRestoreOpen(){
 }
 
 async function encRestoreDo(){
-  const file = $('encRestoreFile').files[0];
+  const fileInput = $('encRestoreFile');
+  const files = fileInput.files ? Array.from(fileInput.files) : [];
   const pass = $('encRestorePass').value;
-  if(!file){ $('encRestoreErr').textContent = 'فایل پشتیبان را انتخاب کنید'; return; }
+  if(!files.length){ $('encRestoreErr').textContent = 'حداقل یک فایل پشتیبان انتخاب کنید'; return; }
   if(!pass){ $('encRestoreErr').textContent = 'رمز را وارد کنید'; return; }
-  if(!safeConfirm('همه داده‌های فعلی (از جمله مدارک) پاک و با فایل پشتیبان جایگزین می‌شوند. ادامه؟')) return;
-  
+  if(!safeConfirm('همه داده‌های فعلی (از جمله مدارک) پاک و با فایل(های) پشتیبان جایگزین می‌شوند. ادامه؟')) return;
   $('encRestoreOkBtn').disabled = true;
   $('encRestoreOkBtn').textContent = 'در حال بازیابی...';
   $('encRestoreErr').textContent = '';
-  
   try {
-    const buf = await file.arrayBuffer();
-    const encrypted = new Uint8Array(buf);
-    
-    toast('در حال رمزگشایی...');
-    let decrypted;
-    try {
-      decrypted = await decryptData(encrypted, pass);
-    } catch(e) {
-      $('encRestoreErr').textContent = 'رمز اشتباه است یا فایل خراب است';
+    const decodedParts = [];
+    for(let i = 0; i < files.length; i++) {
+      const f = files[i];
+      toast(`در حال خواندن فایل ${faNum(i+1)} از ${faNum(files.length)}...`);
+      const buf = await f.arrayBuffer();
+      const encrypted = new Uint8Array(buf);
+      let decrypted;
+      try {
+        decrypted = await decryptData(encrypted, pass);
+      } catch(e) {
+        $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا فایل خراب است`;
+        return;
+      }
+      const decompressed = await gzipDecompress(decrypted);
+      const jsonStr = new TextDecoder().decode(decompressed);
+      const payload = JSON.parse(jsonStr);
+      decodedParts.push({ name: f.name, payload });
+    }
+    const hasPartInfo = decodedParts.some(p => p.payload && p.payload.partInfo);
+    if(!hasPartInfo) {
+      if(decodedParts.length !== 1) {
+        $('encRestoreErr').textContent = 'چند فایل انتخاب شده ولی اطلاعات بخش‌بندی ندارد. لطفاً فقط یک فایل انتخاب کنید یا فایل‌های معتبر چندبخشی بارگذاری کنید.';
+        return;
+      }
+      const payload = decodedParts[0].payload;
+      if(!payload || !payload.data) throw new Error('ساختار فایل نامعتبر است');
+      DB.data = migrate(payload.data);
+      let okCount = 0, failCount = 0, failList = [];
+      if(payload.docFiles && Object.keys(payload.docFiles).length) {
+        await DocDB.open();
+        await DocDB.clear();
+        await new Promise(r => setTimeout(r, 100));
+        await DocDB.open();
+        const keys = Object.keys(payload.docFiles);
+        for(let i = 0; i < keys.length; i++) {
+          const key = keys[i];
+          try {
+            const blob = base64ToBlob(payload.docFiles[key]);
+            await DocDB.set(key, blob);
+            okCount++;
+          } catch(e) {
+            console.warn('restore doc failed:', key, e);
+            failCount++;
+            failList.push(key);
+          }
+        }
+      }
+      await DB.save();
+      $('encRestoreBg').classList.remove('show');
+      await refreshAllAfterRestore();
+      if(failCount === 0) {
+        toast(`✅ بازیابی کامل — ${faNum(okCount)} مدرک`);
+      } else {
+        toast(`⚠️ ${faNum(okCount)} مدرک موفق، ${faNum(failCount)} ناموفق`);
+      }
       return;
     }
-    
-    toast('در حال باز کردن فایل...');
-    const decompressed = await gzipDecompress(decrypted);
-    const jsonStr = new TextDecoder().decode(decompressed);
-    const payload = JSON.parse(jsonStr);
-    
-    if(!payload || !payload.data) throw new Error('ساختار فایل نامعتبر است');
-    
-    toast('در حال بازیابی داده‌ها...');
-    DB.data = migrate(payload.data);
-    
-    if(payload.docFiles && Object.keys(payload.docFiles).length) {
-      toast('در حال بازیابی مدارک (' + Object.keys(payload.docFiles).length + ' فایل)...');
-      await DocDB.open();
-      try {
-        await new Promise((res, rej) => {
-          const tx = DocDB.db.transaction(DOCDB_STORE, 'readwrite');
-          const req = tx.objectStore(DOCDB_STORE).clear();
-          req.onsuccess = () => res();
-          req.onerror = () => rej(req.error);
-        });
-      } catch(e) { console.warn('clear failed:', e); }
-      
-      for(const key of Object.keys(payload.docFiles)) {
-        try {
-          const blob = base64ToBlob(payload.docFiles[key]);
-          await DocDB.set(key, blob);
-        } catch(e) { console.warn('restore doc failed:', key, e); }
+    decodedParts.sort((a, b) => {
+      const ca = (a.payload.partInfo && a.payload.partInfo.current) || 0;
+      const cb = (b.payload.partInfo && b.payload.partInfo.current) || 0;
+      return ca - cb;
+    });
+    const firstPart = decodedParts[0].payload;
+    if(!firstPart.partInfo) throw new Error('اطلاعات بخش‌بندی ناقص است');
+    const totalExpected = firstPart.partInfo.total;
+    const partId = firstPart.partInfo.partId;
+    for(const dp of decodedParts) {
+      if(!dp.payload.partInfo || dp.payload.partInfo.partId !== partId) {
+        $('encRestoreErr').textContent = 'فایل‌های انتخاب‌شده از یک پشتیبان واحد نیستند';
+        return;
       }
     }
-    
+    if(decodedParts.length !== totalExpected) {
+      const missing = [];
+      const have = new Set(decodedParts.map(dp => dp.payload.partInfo.current));
+      for(let i = 1; i <= totalExpected; i++) if(!have.has(i)) missing.push(i);
+      $('encRestoreErr').textContent = `فایل‌ها ناقص هستند — انتظار: ${faNum(totalExpected)} بخش، دریافت: ${faNum(decodedParts.length)}${missing.length ? ' (بخش‌های گم‌شده: ' + missing.map(faNum).join(', ') + ')' : ''}`;
+      return;
+    }
+    const combinedData = firstPart.data;
+    if(!combinedData) throw new Error('داده‌های اصلی در بخش اول یافت نشد');
+    DB.data = migrate(combinedData);
+    const allDocFiles = {};
+    for(const dp of decodedParts) {
+      if(dp.payload.docFiles) {
+        Object.assign(allDocFiles, dp.payload.docFiles);
+      }
+    }
+    let okCount = 0, failCount = 0, failList = [];
+    if(Object.keys(allDocFiles).length) {
+      toast('در حال بازیابی مدارک...');
+      await DocDB.open();
+      await DocDB.clear();
+      await new Promise(r => setTimeout(r, 100));
+      await DocDB.open();
+      const keys = Object.keys(allDocFiles);
+      for(let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        try {
+          const blob = base64ToBlob(allDocFiles[key]);
+          await DocDB.set(key, blob);
+          okCount++;
+          if((i+1) % 5 === 0) await new Promise(r => setTimeout(r, 50));
+        } catch(e) {
+          console.warn('restore doc failed:', key, e);
+          failCount++;
+          failList.push(key);
+        }
+      }
+    }
     await DB.save();
     $('encRestoreBg').classList.remove('show');
     await refreshAllAfterRestore();
-    toast('✅ بازیابی کامل انجام شد');
+    if(failCount === 0) {
+      toast(`✅ بازیابی کامل — ${faNum(okCount)} مدرک از ${faNum(totalExpected)} بخش`);
+    } else {
+      toast(`⚠️ ${faNum(okCount)} مدرک موفق، ${faNum(failCount)} ناموفق`);
+      setTimeout(() => {
+        toast(`⚠️ ${faNum(failCount)} فایل بازیابی نشد. ممکن است بعضی مدارک نمایش داده نشوند.`);
+      }, 1500);
+    }
   } catch(e) {
     console.error(e);
     $('encRestoreErr').textContent = 'خطا در بازیابی: ' + (e.message || 'نامشخص');
@@ -3704,7 +3867,7 @@ function bindEvents(){
   on('lowOkBtn','click', saveLow);
   on('lowCancelBtn','click', () => $('lowModalBg').classList.remove('show'));
 
-  // 🆕 مودال ویرایش کالا
+  // مودال ویرایش کالا
   on('eiCancelBtn','click', () => { $('editItemBg').classList.remove('show'); eiCurrentId = null; });
   on('eiSaveBtn','click', saveEditItem);
   on('eiCat','change', () => {
@@ -3713,7 +3876,7 @@ function bindEvents(){
     $('eiSubcat').innerHTML = '<option value="">— بدون زیردسته —</option>' + subs.map(s => `<option>${esc(s)}</option>`).join('');
   });
 
-  // 🆕 دکمه‌های جدید انبار
+  // دکمه‌های انبار
   on('printLowStockBtn','click', printLowStock);
   on('toggleStoreListBtn','click', toggleStoreList);
 
