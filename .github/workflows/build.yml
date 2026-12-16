@@ -56,9 +56,11 @@ jobs:
     runs-on: windows-2022
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
@@ -71,12 +73,20 @@ jobs:
       - name: Build NSIS installer
         shell: pwsh
         run: |
-          npx electron-builder --win nsis --x64 --publish never -c.directories.output=release/installer
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $build = $package.build
+          $build.directories.output = "release/installer"
+          $build | ConvertTo-Json -Depth 100 | Set-Content electron-builder-ci.json -Encoding utf8
+          npx electron-builder --win nsis --x64 --publish never --config electron-builder-ci.json
 
       - name: Build portable executable
         shell: pwsh
         run: |
-          npx electron-builder --win portable --x64 --publish never -c.directories.output=release/portable
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $build = $package.build
+          $build.directories.output = "release/portable"
+          $build | ConvertTo-Json -Depth 100 | Set-Content electron-builder-ci.json -Encoding utf8
+          npx electron-builder --win portable --x64 --publish never --config electron-builder-ci.json
 
       - name: Upload Windows files
         uses: actions/upload-artifact@v4
