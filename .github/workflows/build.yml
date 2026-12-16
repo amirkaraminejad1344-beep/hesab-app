@@ -52,26 +52,37 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
   windows:
-    name: Build Windows
-    runs-on: windows-latest
+    name: Build Windows EXE
+    runs-on: windows-2022
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
 
       - name: Install dependencies
         run: npm install
 
-      - name: Build Windows
-        run: npm run windows:build -- --publish never
+      - name: Run project checks
+        run: npm test
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          npx electron-builder --win nsis --x64 --publish never -c.directories.output=release/installer
+
+      - name: Build portable executable
+        shell: pwsh
+        run: |
+          npx electron-builder --win portable --x64 --publish never -c.directories.output=release/portable
 
       - name: Upload Windows files
         uses: actions/upload-artifact@v4
         with:
-          name: hesab-family-windows
-          path: release/*
+          name: hesab-family-windows-x64
+          path: |
+            release/installer/**
+            release/portable/**
+          if-no-files-found: error
