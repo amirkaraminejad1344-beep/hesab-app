@@ -68,7 +68,7 @@ jobs:
         run: npm install
 
       - name: Build Windows
-        run: npm run windows:build
+        run: npm run windows:build -- --publish never
 
       - name: Upload Windows files
         uses: actions/upload-artifact@v4
