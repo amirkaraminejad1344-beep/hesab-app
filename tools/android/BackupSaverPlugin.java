@@ -20,7 +20,7 @@ public class BackupSaverPlugin extends Plugin {
         String name = call.getString("name");
         String mimeType = call.getString("mimeType", "application/octet-stream");
         String dataBase64 = call.getString("dataBase64");
-        if (name == null || dataBase64 == null) {
+        if (name == null || name.trim().isEmpty() || dataBase64 == null || dataBase64.isEmpty()) {
             call.reject("اطلاعات فایل برای ذخیره کامل نیست");
             return;
         }
@@ -28,38 +28,51 @@ public class BackupSaverPlugin extends Plugin {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mimeType);
         intent.putExtra(Intent.EXTRA_TITLE, name);
-        startActivityForResult(call, intent, "saveResult");
+        try {
+            startActivityForResult(call, intent, "saveResult");
+        } catch (Exception e) {
+            call.reject("پنجره انتخاب محل ذخیره باز نشد: " + e.getMessage(), e);
+        }
     }
 
     @ActivityCallback
     private void saveResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
-            call.reject("ذخیره فایل لغو شد");
+        if (result == null || result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("انتخاب محل ذخیره لغو شد؛ برنامه باز می‌ماند");
             return;
         }
         Uri uri = result.getData().getData();
         try {
-            String dataBase64 = call.getString("dataBase64");
-            byte[] bytes = Base64.decode(dataBase64.replaceFirst("^data:[^,]*,", ""), Base64.DEFAULT);
-            OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w");
-            if (out == null) throw new Exception("امکان باز کردن فایل برای نوشتن وجود ندارد");
-            out.write(bytes);
-            out.flush();
-            out.close();
+            String encoded = call.getString("dataBase64");
+            if (encoded == null || encoded.isEmpty()) throw new Exception("محتوای فایل پشتیبان خالی است");
+            int comma = encoded.indexOf(',');
+            if (encoded.startsWith("data:") && comma >= 0) encoded = encoded.substring(comma + 1);
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
+                if (out == null) throw new Exception("امکان نوشتن در محل انتخاب‌شده وجود ندارد");
+                out.write(bytes);
+                out.flush();
+            }
             JSObject ret = new JSObject();
             ret.put("saved", true);
+            ret.put("bytesWritten", bytes.length);
             call.resolve(ret);
         } catch (Exception e) {
-            call.reject("ذخیره فایل انجام نشد: " + e.getMessage(), e);
+            call.reject("ذخیره فایل انجام نشد؛ برنامه باز می‌ماند: " + e.getMessage(), e);
         }
     }
 
     @PluginMethod
     public void exitApp(PluginCall call) {
-        getActivity().runOnUiThread(() -> {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("امکان خروج امن از برنامه وجود ندارد");
+            return;
+        }
+        activity.runOnUiThread(() -> {
             call.resolve();
-            getActivity().finish();
+            activity.finish();
         });
     }
 }

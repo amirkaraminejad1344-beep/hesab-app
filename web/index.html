@@ -2914,10 +2914,16 @@ async function doSaveBackup(){
   $('bkOkBtn').disabled = true;
   try{
     const saved = await saveBackupBlob(blob, name, 'application/json');
-    $('saveBackupBg').classList.remove('show');
-    afterBackupExit = false;
-    if(saved){ toast('✅ فایل پشتیبان ذخیره شد'); if(we) await doExit(); }
-    else { toast('⚠️ ذخیره انجام نشد یا لغو شد؛ برنامه باز می‌ماند.'); }
+    if(saved){
+      $('saveBackupBg').classList.remove('show');
+      afterBackupExit = false;
+      toast('✅ فایل پشتیبان ذخیره شد');
+      if(we) await doExit();
+    } else {
+      // Keep the dialog open so the user can retry; never exit on an unconfirmed save.
+      afterBackupExit = we;
+      toast('⚠️ ذخیره تأیید نشد؛ برنامه باز می‌ماند. محل ذخیره را دوباره انتخاب کنید.');
+    }
   }catch(e){
     if(e && e.name === 'AbortError') toast('⚠️ ذخیره لغو شد؛ برنامه باز می‌ماند.');
     else toast('❌ ذخیره پشتیبان ناموفق بود؛ برنامه باز می‌ماند. ' + (e.message || ''));
