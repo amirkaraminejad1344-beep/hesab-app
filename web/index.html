@@ -32,8 +32,8 @@
   button.sec{background:var(--chip);color:var(--pri)}
   button.del{background:var(--bad);padding:5px 9px;width:auto;font-size:12px}
   button.mini{width:auto;padding:6px 10px;font-size:12px}
-  .icon{border:none !important;background:transparent !important;cursor:pointer;font-size:15px;padding:6px 8px;border-radius:10px;color:#94a3b8;width:auto !important;margin:0 !important;flex:none !important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
-  .icon:hover{background:var(--chip) !important;color:var(--pri) !important}
+  .icon{border:none !important;background:transparent !important;cursor:pointer;font-size:18px;padding:7px 9px;border-radius:10px;color:var(--pri);font-weight:bold;width:auto !important;margin:0 !important;flex:none !important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .icon:hover{background:var(--chip) !important;color:var(--pri2) !important}
   .row{display:flex;gap:8px}.row>*{flex:1}
   .item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding:7px 0;font-size:calc(var(--fs) - 1px)}
   .item:last-child{border:none}
@@ -2874,48 +2874,54 @@ function openSaveBackupDialog(withExit){
   $('saveBackupBg').classList.add('show');
 }
 
-function doExit(){
+async function doExit(){
   try{ document.querySelectorAll('.modal-bg.show, .confirm-bg.show').forEach(el => el.classList.remove('show')); }catch(e){}
-  try{ window.open('', '_self', ''); window.close(); }catch(e){}
-  try{ window.close(); }catch(e){}
-  document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#555;text-align:center;padding:20px;font-family:inherit;font-size:15px">از برنامه خارج شدید.<br><span style="font-size:12px;color:#999;margin-top:8px">برای ورود مجدد، صفحه را رفرش کنید.</span></div>';
+  try{
+    if(window.desktopBridge && window.desktopBridge.quitApp){ await window.desktopBridge.quitApp(); return; }
+    const native = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackupSaver;
+    if(native && native.exitApp){ await native.exitApp(); return; }
+  }catch(e){ toast('⚠️ خروج انجام نشد: ' + (e.message || 'خطای نامشخص')); return; }
+  toast('برای خروج، برنامه را از فهرست برنامه‌های گوشی ببندید.');
+}
+
+async function saveBackupBlob(blob, name, mimeType){
+  if(window.desktopBridge && window.desktopBridge.saveFile){
+    const r = await window.desktopBridge.saveFile({name, mimeType, dataBase64: await blobToBase64(blob)});
+    return !!(r && r.saved);
+  }
+  const native = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackupSaver;
+  if(native && native.saveFile){
+    const r = await native.saveFile({name, mimeType, dataBase64: await blobToBase64(blob)});
+    return !!(r && r.saved);
+  }
+  if(window.showSaveFilePicker){
+    const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'فایل پشتیبان',accept:{[mimeType]:[name.toLowerCase().endsWith('.json')?'.json':'.hesab']}}]});
+    const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
+  }
+  // A browser download cannot confirm that the user actually saved the file.
+  // Do not close the app after merely triggering an unverified download.
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return false;
 }
 
 async function doSaveBackup(){
   let name = $('backupName').value.trim() || 'family-backup';
   if(!name.toLowerCase().endsWith('.json')) name += '.json';
-  let data = JSON.stringify(DB.data, null, 2);
-  let blob = new Blob([data], {type:'application/json'});
-  let we = afterBackupExit;
-  $('saveBackupBg').classList.remove('show');
-  afterBackupExit = false;
-  let saved = false, cancelled = false;
-  if(window.showSaveFilePicker){
-    try{
-      let h = await window.showSaveFilePicker({
-        suggestedName: name,
-        types:[{description:'JSON', accept:{'application/json':['.json']}}]
-      });
-      let w = await h.createWritable();
-      await w.write(blob);
-      await w.close();
-      saved = true;
-    } catch(e){ if(e && e.name === 'AbortError'){ cancelled = true; } }
-  }
-  if(!saved && !cancelled){
-    try{
-      let a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
-      saved = true;
-    } catch(e){}
-  }
-  if(we){ doExit(); return; }
-  if(saved) toast('✅ ذخیره شد');
-  else if(cancelled) toast('⚠️ ذخیره لغو شد');
+  const blob = new Blob([JSON.stringify(DB.data, null, 2)], {type:'application/json'});
+  const we = afterBackupExit;
+  $('bkOkBtn').disabled = true;
+  try{
+    const saved = await saveBackupBlob(blob, name, 'application/json');
+    $('saveBackupBg').classList.remove('show');
+    afterBackupExit = false;
+    if(saved){ toast('✅ فایل پشتیبان ذخیره شد'); if(we) await doExit(); }
+    else { toast('⚠️ ذخیره انجام نشد یا لغو شد؛ برنامه باز می‌ماند.'); }
+  }catch(e){
+    if(e && e.name === 'AbortError') toast('⚠️ ذخیره لغو شد؛ برنامه باز می‌ماند.');
+    else toast('❌ ذخیره پشتیبان ناموفق بود؛ برنامه باز می‌ماند. ' + (e.message || ''));
+  }finally{ $('bkOkBtn').disabled = false; }
 }
 
 async function refreshAllAfterRestore(){
@@ -3516,31 +3522,8 @@ async function encBackupDo(){
         ? `${partId}.hesab`
         : `${partId}-part${pi+1}.hesab`;
       fileNames.push(fileName);
-      let saved = false;
-      if(window.showSaveFilePicker) {
-        try {
-          const h = await window.showSaveFilePicker({
-            suggestedName: fileName,
-            types: [{description: 'فایل پشتیبان رمزنگاری‌شده', accept: {'application/octet-stream': ['.hesab']}}]
-          });
-          const w = await h.createWritable();
-          await w.write(blob);
-          await w.close();
-          saved = true;
-        } catch(e) {
-          if(e.name === 'AbortError') { $('encBackupErr').textContent = 'ذخیره لغو شد'; return; }
-          console.error(e);
-        }
-      }
-      if(!saved) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 150);
-        saved = true;
-      }
+      const saved = await saveBackupBlob(blob, fileName, 'application/octet-stream');
+      if(!saved) throw new Error('ذخیره فایل تأیید نشد؛ برنامه فایل را به‌عنوان ذخیره‌شده ثبت نمی‌کند.');
       if(parts.length > 1) await new Promise(r => setTimeout(r, 300));
     }
     $('encBackupBg').classList.remove('show');

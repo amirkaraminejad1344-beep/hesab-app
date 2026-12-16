@@ -25,6 +25,14 @@ if (html.includes('برآورد و برنامه‌ریزی هزینه‌ها') |
 if (!html.includes('dir="rtl"')) throw new Error('Persian RTL direction missing');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/manifest.json'), 'utf8'));
 if (manifest.display !== 'standalone' || !manifest.icons.some(x => x.sizes === '192x192') || !manifest.icons.some(x => x.sizes === '512x512')) throw new Error('PWA manifest or icons incomplete');
+const desktopMain = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8');
+const desktopPreload = fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8');
+new vm.Script(desktopMain, { filename: 'desktop/main.cjs' });
+new vm.Script(desktopPreload, { filename: 'desktop/preload.cjs' });
+if (!desktopMain.includes("dialog.showSaveDialog") || !desktopMain.includes("ipcMain.handle('app:quit'") || !desktopPreload.includes("backup:save")) throw new Error('Desktop save dialog bridge incomplete');
+if (!html.includes('saveBackupBlob') || !html.includes('برنامه باز می‌ماند')) throw new Error('Safe backup-before-exit flow missing');
+const androidPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
+if (!androidPlugin.includes('ACTION_CREATE_DOCUMENT') || !androidPlugin.includes('openOutputStream') || !androidPlugin.includes('exitApp')) throw new Error('Android native save dialog bridge incomplete');
 const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
 if (!fs.existsSync(path.join(__dirname, '../web/icon-192.png')) || !fs.existsSync(path.join(__dirname, '../web/icon-512.png'))) throw new Error('App icons missing');
