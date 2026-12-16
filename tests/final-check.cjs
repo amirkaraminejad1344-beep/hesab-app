@@ -1,0 +1,69 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const nodeCrypto = require('crypto');
+const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(x => x[1]).filter(x => x.trim());
+if (!scripts.length) throw new Error('No inline JavaScript found');
+for (const [i, code] of scripts.entries()) new vm.Script(code, { filename: `inline-script-${i}.js` });
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]);
+const duplicates = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
+if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + duplicates.join(', '));
+const all = scripts.join('\n');
+const required = [
+  ['90-day trial', 'const GUEST_DAYS = 90'],
+  ['signed-license verification', 'async function verifySignedLicense(doc)'],
+  ['owner/buyer signature check', 'crypto.subtle.verify'],
+  ['encrypted backup', 'async function encryptData(data, password)'],
+  ['encrypted restore', 'async function decryptData(combined, password)'],
+  ['document archive', 'DOCDB_NAME'],
+  ['IndexedDB accounting store', 'IDB_NAME']
+];
+for (const [label, needle] of required) if (!all.includes(needle)) throw new Error('Missing ' + label);
+if (html.includes('MOHAMMAD-FAMILY-MASTER')) throw new Error('Exposed hard-coded master code remains');
+if (html.includes('برآورد و برنامه‌ریزی هزینه‌ها') || html.includes('پرداخت بانکی')) throw new Error('A retired feature appears to remain');
+if (!html.includes('dir="rtl"')) throw new Error('Persian RTL direction missing');
+const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/manifest.json'), 'utf8'));
+if (manifest.display !== 'standalone' || !manifest.icons.some(x => x.sizes === '192x192') || !manifest.icons.some(x => x.sizes === '512x512')) throw new Error('PWA manifest or icons incomplete');
+const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
+new vm.Script(sw, { filename: 'sw.js' });
+if (!fs.existsSync(path.join(__dirname, '../web/icon-192.png')) || !fs.existsSync(path.join(__dirname, '../web/icon-512.png'))) throw new Error('App icons missing');
+async function cryptographicChecks() {
+  const crypto = nodeCrypto.webcrypto;
+  const keypair = nodeCrypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const pub = keypair.publicKey.export({ format: 'jwk' });
+  const start = html.indexOf('const LICENSE_KEY =');
+  const end = html.indexOf('\nasync function isLicenseValid', start);
+  if (start < 0 || end < 0) throw new Error('License verification section not found');
+  let licenseCode = html.slice(start, end);
+  licenseCode = licenseCode.replace(/const LICENSE_PUBLIC_KEY = \{[^}]+\};/, `const LICENSE_PUBLIC_KEY = ${JSON.stringify({kty:pub.kty,crv:pub.crv,x:pub.x,y:pub.y,ext:true})};`);
+  const licenseCtx = { crypto, TextEncoder, Uint8Array, atob, console, Date, JSON, Number, String, RegExp,
+    normPhone: value => String(value).replace(/[^0-9]/g, '') };
+  vm.createContext(licenseCtx);
+  vm.runInContext(licenseCode, licenseCtx);
+  const payload = {app:'hesab-family',v:1,type:'buyer',phone:'09123456789',issuedAt:Date.now(),expiresAt:null,licenseId:'test-license'};
+  const canonical = JSON.stringify({app:payload.app,v:payload.v,type:payload.type,phone:payload.phone,issuedAt:payload.issuedAt,expiresAt:payload.expiresAt,licenseId:payload.licenseId});
+  const signature = nodeCrypto.sign('sha256', Buffer.from(canonical), {key:keypair.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64');
+  const signed = {payload,signature};
+  if (!(await licenseCtx.verifySignedLicense(signed))) throw new Error('Valid signed license rejected');
+  const changed = {payload:{...payload,phone:'09111111111'},signature};
+  if (await licenseCtx.verifySignedLicense(changed)) throw new Error('Tampered license accepted');
+
+  const a = html.indexOf('async function deriveKey(password, salt)');
+  const b = html.indexOf('\nasync function gzipCompress', a);
+  if (a < 0 || b < 0) throw new Error('Backup encryption functions not found');
+  const backupCtx = {crypto, TextEncoder, Uint8Array, Error};
+  vm.createContext(backupCtx);
+  vm.runInContext(html.slice(a,b), backupCtx);
+  const original = new TextEncoder().encode('family-accounting-backup-integrity');
+  const encrypted = await backupCtx.encryptData(original, 'test-password-strong');
+  const restored = await backupCtx.decryptData(encrypted, 'test-password-strong');
+  if (Buffer.from(restored).compare(Buffer.from(original)) !== 0) throw new Error('Encrypted backup roundtrip failed');
+  let wrongPasswordRejected = false;
+  try { await backupCtx.decryptData(encrypted, 'wrong-password'); } catch (_) { wrongPasswordRejected = true; }
+  if (!wrongPasswordRejected) throw new Error('Wrong backup password accepted');
+}
+
+cryptographicChecks().then(() => {
+  console.log(JSON.stringify({ result: 'PASS', inlineScripts: scripts.length, uniqueHtmlIds: ids.length, duplicateIds: 0, trialDays: 90, signedLicenseVerification: 'pass (valid accepted, tampered rejected)', encryptedBackup: 'pass (AES-GCM/PBKDF2 roundtrip; wrong password rejected)', documentArchive: 'present', rtl: true, manifest: 'valid', serviceWorker: 'syntax valid' }, null, 2));
+}).catch(error => { console.error(error); process.exit(1); });

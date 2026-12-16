@@ -1,0 +1,44 @@
+{
+  "name": "hesab-family",
+  "version": "5.1.0",
+  "private": true,
+  "description": "حساب خانواده - نسخه چندسکویی آفلاین",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "test": "node tests/final-check.cjs",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "windows:build": "electron-builder --win nsis portable --x64"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1",
+    "electron": "22.3.27",
+    "electron-builder": "23.6.0"
+  },
+  "build": {
+    "appId": "ir.hesabkhanevade.app",
+    "productName": "حسابداری خانواده",
+    "directories": { "output": "release" },
+    "files": ["web/**/*", "desktop/**/*", "package.json"],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "حسابداری خانواده",
+      "installerLanguages": ["en_US"],
+      "language": "1033"
+    }
+  }
+}

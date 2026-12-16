@@ -1,0 +1,7 @@
+{
+  "appId": "ir.hesabkhanevade.app",
+  "appName": "حساب خانواده",
+  "webDir": "web",
+  "bundledWebRuntime": false,
+  "android": { "allowMixedContent": false }
+}
