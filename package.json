@@ -1,6 +1,6 @@
 {
   "name": "hesab-family",
-  "version": "5.1.1",
+  "version": "5.1.2",
   "private": true,
   "description": "حساب خانواده - نسخه چندسکویی آفلاین",
   "main": "desktop/main.cjs",
@@ -23,12 +23,28 @@
   "build": {
     "appId": "ir.hesabkhanevade.app",
     "productName": "حسابداری خانواده",
-    "directories": { "output": "release" },
-    "files": ["web/**/*", "desktop/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "web/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -37,8 +53,12 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "حسابداری خانواده",
-      "installerLanguages": ["en_US"],
+      "installerLanguages": [
+        "en_US"
+      ],
       "language": "1033"
-    }
+    },
+    "buildVersion": "5.1.2",
+    "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
   }
 }
