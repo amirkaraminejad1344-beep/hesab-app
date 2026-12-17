@@ -26,6 +26,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 650,
     autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', 'icon.ico'),
     backgroundColor: '#f5f7fa',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

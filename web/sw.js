@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5.1.3';
+const CACHE_VERSION = 'v5.1.4';
 const CACHE_STATIC = `hesab-static-${CACHE_VERSION}`;
 const CACHE_MEDIA = `hesab-media-${CACHE_VERSION}`;
 

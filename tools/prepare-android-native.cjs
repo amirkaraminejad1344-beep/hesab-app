@@ -8,3 +8,17 @@ fs.copyFileSync(path.join(__dirname, 'android', 'BackupSaverPlugin.java'), path.
 const main = `package ir.hesabkhanevade.app;\n\nimport android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {\n  @Override\n  public void onCreate(Bundle savedInstanceState) {\n    registerPlugin(BackupSaverPlugin.class);\n    super.onCreate(savedInstanceState);\n  }\n}\n`;
 fs.writeFileSync(path.join(javaDir, 'MainActivity.java'), main);
 console.log('Android BackupSaver native bridge installed.');
+
+// Apply the same house-and-money-bag launcher artwork to generated Android resources.
+const resDir = path.join(root, 'android', 'app', 'src', 'main', 'res');
+for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+  const mipmapDir = path.join(resDir, `mipmap-${density}`);
+  fs.mkdirSync(mipmapDir, { recursive: true });
+  const sourceIcon = path.join(__dirname, 'android', 'launcher-icons', `ic_launcher-${density}.png`);
+  for (const targetName of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
+    if (fs.existsSync(sourceIcon)) {
+      fs.copyFileSync(sourceIcon, path.join(mipmapDir, targetName));
+    }
+  }
+}
+console.log('Android launcher icons updated.');

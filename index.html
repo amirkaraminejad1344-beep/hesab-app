@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="حساب خانواده">
 <meta name="description" content="برنامه مدیریت مالی خانواده — آفلاین، امن، ساده">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%232d6cdf'/%3E%3Cpath d='M256 110 L 100 230 L 145 230 L 145 420 L 367 420 L 367 230 L 412 230 Z' fill='white'/%3E%3Crect x='232' y='320' width='48' height='100' rx='4' fill='%232d6cdf'/%3E%3Ccircle cx='256' cy='250' r='52' fill='%23f5c542' stroke='%23c98a00' stroke-width='4'/%3E%3Cpath d='M256 220 L 256 280 M 226 250 L 286 250' stroke='white' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%232d6cdf'/%3E%3Cpath d='M256 110 L 100 230 L 145 230 L 145 420 L 367 420 L 367 230 L 412 230 Z' fill='white'/%3E%3Crect x='232' y='320' width='48' height='100' rx='4' fill='%232d6cdf'/%3E%3Ccircle cx='256' cy='250' r='52' fill='%23f5c542' stroke='%23c98a00' stroke-width='4'/%3E%3Cpath d='M256 220 L 256 280 M 226 250 L 286 250' stroke='white' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
 <style>
   :root{--bg:#f5f7fa;--card:#fff;--pri:#2d6cdf;--pri2:#1a4a9e;--ok:#1e9e5a;--bad:#d64545;--warn:#c97a00;--txt:#222;--mut:#777;--line:#e3e8ef;--chip:#eef2f9;--font:Vazirmatn,Tahoma,system-ui,sans-serif;--fs:14px;}
@@ -209,6 +209,16 @@
   .docMeta{font-size:11px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap}
   .docActions{display:flex;gap:4px;flex:none}
   .tag-chip{display:inline-block;background:#eef4ff;color:#1a4a9e;border-radius:6px;padding:1px 6px;font-size:10px}
+
+  /* Desktop readability: enlarge navigation symbols without changing mobile layout or app logic. */
+  @media (min-width: 900px) {
+    .icon:not(header button.icon) { font-size: 29px; min-width: 52px; min-height: 52px; padding: 10px 13px; color: #174b9b; font-weight: 800; }
+    .icon:not(header button.icon):hover { color: #0f3470 !important; background: #e4edfb !important; filter: none; }
+    .side-icon { font-size: 23px; color: #174b9b; }
+    .side-drawer-item { min-height: 50px; font-size: 14px; font-weight: 800; color: #172b4d; }
+    .side-edge-tab { font-size: 18px; opacity: 1; }
+    button:not(.icon):not(.mini):not(.del) { min-height: 42px; }
+  }
 </style>
 </head><body>
 
