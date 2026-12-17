@@ -1,10 +1,11 @@
-const CACHE_VERSION = 'v3.7.0';
+const CACHE_VERSION = 'v5.1.3';
 const CACHE_STATIC = `hesab-static-${CACHE_VERSION}`;
 const CACHE_MEDIA = `hesab-media-${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './backup-saver-bridge.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

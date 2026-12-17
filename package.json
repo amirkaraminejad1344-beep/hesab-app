@@ -8,8 +8,9 @@
     "test": "node tests/final-check.cjs",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
-    "windows:build": "electron-builder --win nsis portable --x64"
+    "android:debug": "npm run build:android-bridge && node tools/prepare-android-native.cjs && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "windows:build": "electron-builder --win nsis portable --x64",
+    "build:android-bridge": "esbuild tools/android/backup-saver-bridge.js --bundle --format=iife --outfile=web/backup-saver-bridge.js"
   },
   "dependencies": {
     "@capacitor/android": "6.2.1",
@@ -18,7 +19,8 @@
   "devDependencies": {
     "@capacitor/cli": "6.2.1",
     "electron": "22.3.27",
-    "electron-builder": "23.6.0"
+    "electron-builder": "23.6.0",
+    "esbuild": "0.21.5"
   },
   "build": {
     "appId": "ir.hesabkhanevade.app",

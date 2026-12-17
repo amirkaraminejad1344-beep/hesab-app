@@ -72,7 +72,11 @@ public class BackupSaverPlugin extends Plugin {
         }
         activity.runOnUiThread(() -> {
             call.resolve();
-            activity.finish();
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                activity.finishAndRemoveTask();
+            } else {
+                activity.finish();
+            }
         });
     }
 }

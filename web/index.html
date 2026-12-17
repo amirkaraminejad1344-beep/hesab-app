@@ -1000,7 +1000,7 @@
   </div>
 </div>
 
-<div id="toast"></div><script>
+<div id="toast"></div><script src="backup-saver-bridge.js"></script><script>
 (function(){
 'use strict';
 
@@ -2874,12 +2874,27 @@ function openSaveBackupDialog(withExit){
   $('saveBackupBg').classList.add('show');
 }
 
+function callAndroidBackupPlugin(method, options){
+  const cap = window.Capacitor;
+  const plugin = window.BackupSaver || (cap && cap.Plugins && cap.Plugins.BackupSaver);
+  if(!cap || !plugin || typeof plugin[method] !== 'function'){
+    throw new Error('افزونه بومی ذخیره و خروج ثبت نشده است؛ APK باید دوباره ساخته شود');
+  }
+  return plugin[method](options || {});
+}
+
+function isAndroidCapacitor(){
+  const cap = window.Capacitor;
+  if(!cap) return false;
+  try{ if(typeof cap.getPlatform === 'function') return cap.getPlatform() === 'android'; }catch(e){}
+  return !!(cap.Plugins || typeof cap.nativePromise === 'function');
+}
+
 async function doExit(){
   try{ document.querySelectorAll('.modal-bg.show, .confirm-bg.show').forEach(el => el.classList.remove('show')); }catch(e){}
   try{
     if(window.desktopBridge && window.desktopBridge.quitApp){ await window.desktopBridge.quitApp(); return; }
-    const native = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackupSaver;
-    if(native && native.exitApp){ await native.exitApp(); return; }
+    if(isAndroidCapacitor()){ await callAndroidBackupPlugin('exitApp', {}); return; }
   }catch(e){ toast('⚠️ خروج انجام نشد: ' + (e.message || 'خطای نامشخص')); return; }
   toast('برای خروج، برنامه را از فهرست برنامه‌های گوشی ببندید.');
 }
@@ -2889,10 +2904,9 @@ async function saveBackupBlob(blob, name, mimeType){
     const r = await window.desktopBridge.saveFile({name, mimeType, dataBase64: await blobToBase64(blob)});
     return !!(r && r.saved);
   }
-  const native = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackupSaver;
-  if(native && native.saveFile){
-    const r = await native.saveFile({name, mimeType, dataBase64: await blobToBase64(blob)});
-    return !!(r && r.saved);
+  if(isAndroidCapacitor()){
+    const r = await callAndroidBackupPlugin('saveFile', {name, mimeType, dataBase64: await blobToBase64(blob)});
+    return !!(r && r.saved && Number(r.bytesWritten) > 0);
   }
   if(window.showSaveFilePicker){
     const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'فایل پشتیبان',accept:{[mimeType]:[name.toLowerCase().endsWith('.json')?'.json':'.hesab']}}]});

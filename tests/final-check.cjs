@@ -31,9 +31,14 @@ new vm.Script(desktopMain, { filename: 'desktop/main.cjs' });
 new vm.Script(desktopPreload, { filename: 'desktop/preload.cjs' });
 if (!desktopMain.includes("dialog.showSaveDialog") || !desktopMain.includes("ipcMain.handle('app:quit'") || !desktopPreload.includes("backup:save")) throw new Error('Desktop save dialog bridge incomplete');
 if (!html.includes('saveBackupBlob') || !html.includes('برنامه باز می‌ماند')) throw new Error('Safe backup-before-exit flow missing');
+if (!html.includes('backup-saver-bridge.js') || !html.includes("callAndroidBackupPlugin('saveFile'") || !html.includes("callAndroidBackupPlugin('exitApp'")) throw new Error('Android JavaScript-to-native plugin bridge missing');
+const bridgeSource = fs.readFileSync(path.join(__dirname, '../tools/android/backup-saver-bridge.js'), 'utf8');
+if (!bridgeSource.includes("registerPlugin('BackupSaver')")) throw new Error('Capacitor JavaScript plugin registration missing');
+if (fs.existsSync(path.join(__dirname, '../web/backup-saver-bridge.js'))) { const builtBridge = fs.readFileSync(path.join(__dirname, '../web/backup-saver-bridge.js'), 'utf8'); if (!builtBridge.includes('BackupSaver')) throw new Error('Built Capacitor JavaScript bridge is invalid'); }
 if (!html.includes('if(saved){') || !html.includes('محل ذخیره را دوباره انتخاب کنید')) throw new Error('Backup dialog must remain open until save is confirmed');
 const androidPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
 if (!androidPlugin.includes('ACTION_CREATE_DOCUMENT') || !androidPlugin.includes('openOutputStream') || !androidPlugin.includes('exitApp') || !androidPlugin.includes('bytesWritten')) throw new Error('Android native save dialog bridge incomplete');
+if (!androidPlugin.includes('finishAndRemoveTask')) throw new Error('Android native task exit behavior missing');
 const androidPrep = fs.readFileSync(path.join(__dirname, '../tools/prepare-android-native.cjs'), 'utf8');
 if (!androidPrep.includes('registerPlugin(BackupSaverPlugin.class)')) throw new Error('Android native plugin registration missing');
 const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
