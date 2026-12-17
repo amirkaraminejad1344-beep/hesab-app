@@ -1,4 +1,3 @@
-
 name: Build Android and Windows
 
 on:
@@ -30,14 +29,41 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Build Capacitor JavaScript plugin bridge
+        run: npm run build:android-bridge
+
+      - name: Verify JavaScript plugin bridge
+        run: |
+          test -s web/backup-saver-bridge.js
+          grep -q "BackupSaver" web/backup-saver-bridge.js
+          grep -q "backup-saver-bridge.js" web/index.html
+
+      - name: Run project checks
+        run: npm test
+
       - name: Add Android platform if missing
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
 
+      - name: Install native backup plugin
+        run: node tools/prepare-android-native.cjs
+
+      - name: Verify native plugin registration
+        run: |
+          test -s android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
+          test -s android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
+          grep -q "registerPlugin(BackupSaverPlugin.class)" android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
+          grep -q '@CapacitorPlugin(name = "BackupSaver")' android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
+
       - name: Sync Android
         run: npx cap sync android
+
+      - name: Verify Android web assets
+        run: |
+          test -s android/app/src/main/assets/public/backup-saver-bridge.js
+          grep -q "backup-saver-bridge.js" android/app/src/main/assets/public/index.html
 
       - name: Build APK
         run: |
@@ -50,6 +76,7 @@ jobs:
         with:
           name: hesab-family-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
   windows:
     name: Build Windows EXE
