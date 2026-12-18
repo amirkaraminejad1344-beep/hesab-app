@@ -3,6 +3,8 @@ const path = require('path');
 const vm = require('vm');
 const nodeCrypto = require('crypto');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+const rootHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+if (rootHtml !== html) throw new Error('Root PWA index.html must match packaged web/index.html');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(x => x[1]).filter(x => x.trim());
 if (!scripts.length) throw new Error('No inline JavaScript found');
 for (const [i, code] of scripts.entries()) new vm.Script(code, { filename: `inline-script-${i}.js` });
@@ -32,6 +34,34 @@ new vm.Script(desktopPreload, { filename: 'desktop/preload.cjs' });
 if (!desktopMain.includes("dialog.showSaveDialog") || !desktopMain.includes("ipcMain.handle('app:quit'") || !desktopPreload.includes("backup:save")) throw new Error('Desktop save dialog bridge incomplete');
 if (!html.includes('saveBackupBlob') || !html.includes('برنامه باز می‌ماند')) throw new Error('Safe backup-before-exit flow missing');
 if (!html.includes('backup-saver-bridge.js') || !html.includes("callAndroidBackupPlugin('saveFile'") || !html.includes("callAndroidBackupPlugin('exitApp'")) throw new Error('Android JavaScript-to-native plugin bridge missing');
+// Regression guards for the user-requested fixes. These are structural checks;
+// real interaction testing is still required on Android and each Windows version.
+const section = (start, end) => html.slice(html.indexOf(start), html.indexOf(end, html.indexOf(start) + start.length));
+const lowStockPrint = section('function printLowStock(){', '// ============ نمایش/بستن لیست کالاها');
+if (lowStockPrint.includes('setTimeout(()=>{window.print();')) throw new Error('Shopping list must not open the print dialog automatically');
+if (!lowStockPrint.includes('onclick="window.print()"')) throw new Error('Shopping list must expose an explicit print command');
+if (!html.includes("on('quickStockBtn','click', openQuickStock)") || !html.includes("on('qsOkBtn','click', confirmQuickStock)")) throw new Error('Quick stock controls are not connected');
+if (!html.includes('findStoreItemByCategory(cat, subcat)') || !html.includes("siName = (subcat||'').trim()")) throw new Error('Purchase-to-stock item name must come from the selected subcategory');
+if (!html.includes('data-doc-edit=') || !html.includes('data-doc-delete=') || !html.includes('async function editDocOpen(')) throw new Error('Document edit/delete controls are missing');
+if (!html.includes('async function saveEditItemMove()') || !html.includes('function renderEditItemHistory(')) throw new Error('Stock movement/history controls are missing from item editor');
+if (!html.includes('async function checkNoteReminders()') || !html.includes("on('enableNoteNotificationsBtn','click', enableNoteNotifications)")) throw new Error('Foreground note reminder controls are missing');
+if (!html.includes("if(linked){ toast('این حساب دارای تراکنش است")) throw new Error('Account deletion must preserve linked financial transactions');
+if (!html.includes("if(linked){ toast('این شخص سابقه تراکنش مالی دارد")) throw new Error('Party deletion must preserve linked financial transactions');
+if (html.includes("DB.data.trans = DB.data.trans.filter(t => t.acct !== id)")) throw new Error('Account deletion still destroys linked transactions');
+const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/build.yml'), 'utf8');
+if (!workflow.includes('windows-win7:') || !workflow.includes('windows-modern:') || !workflow.includes('electron@latest')) throw new Error('Separate Windows 7 and Windows 10/11 build jobs are missing');
+const androidPluginSource = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
+for (const method of ['chooseAutoBackupFolder', 'getAutoBackupFolder', 'saveAutoBackup', 'ACTION_OPEN_DOCUMENT_TREE', 'takePersistableUriPermission']) {
+  if (!androidPluginSource.includes(method)) throw new Error('Android persistent auto-backup folder support missing: ' + method);
+}
+const desktopMainSource = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8');
+for (const channel of ['backup:auto-folder:get', 'backup:auto-folder:choose', 'backup:auto-save']) {
+  if (!desktopMainSource.includes(channel)) throw new Error('Desktop auto-backup folder support missing: ' + channel);
+}
+if (!html.includes("callAndroidBackupPlugin('chooseAutoBackupFolder'") || !html.includes("callAndroidBackupPlugin('saveAutoBackup'")) throw new Error('Android auto-backup folder calls missing from UI');
+if (!html.includes('chooseAutoBackupFolder()') || !html.includes('saveAutoBackup({name')) throw new Error('Desktop auto-backup folder calls missing from UI');
+
+
 const bridgeSource = fs.readFileSync(path.join(__dirname, '../tools/android/backup-saver-bridge.js'), 'utf8');
 if (!bridgeSource.includes("registerPlugin('BackupSaver')")) throw new Error('Capacitor JavaScript plugin registration missing');
 if (fs.existsSync(path.join(__dirname, '../web/backup-saver-bridge.js'))) { const builtBridge = fs.readFileSync(path.join(__dirname, '../web/backup-saver-bridge.js'), 'utf8'); if (!builtBridge.includes('BackupSaver')) throw new Error('Built Capacitor JavaScript bridge is invalid'); }
@@ -42,6 +72,7 @@ if (!androidPlugin.includes('finishAndRemoveTask')) throw new Error('Android nat
 const androidPrep = fs.readFileSync(path.join(__dirname, '../tools/prepare-android-native.cjs'), 'utf8');
 if (!androidPrep.includes('registerPlugin(BackupSaverPlugin.class)')) throw new Error('Android native plugin registration missing');
 const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
+if (fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8') !== sw) throw new Error('Root PWA service worker must match packaged web/sw.js');
 new vm.Script(sw, { filename: 'sw.js' });
 if (!fs.existsSync(path.join(__dirname, '../web/icon-192.png')) || !fs.existsSync(path.join(__dirname, '../web/icon-512.png'))) throw new Error('App icons missing');
 async function cryptographicChecks() {
