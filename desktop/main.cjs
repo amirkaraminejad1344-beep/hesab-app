@@ -18,43 +18,31 @@ ipcMain.handle('backup:save', async (event, payload) => {
 });
 
 
-const autoBackupSettingsPath = () => path.join(app.getPath('userData'), 'auto-backup-folder.json');
-async function readAutoBackupFolder() {
-  try { const cfg = JSON.parse(await fs.readFile(autoBackupSettingsPath(), 'utf8')); return typeof cfg.folder === 'string' ? cfg.folder : ''; }
-  catch (_) { return ''; }
+const autoBackupConfigPath = () => path.join(app.getPath('userData'), 'auto-backup-folder.json');
+async function readAutoBackupFolder(){
+  try{ const cfg = JSON.parse(await fs.readFile(autoBackupConfigPath(), 'utf8')); return typeof cfg.folder === 'string' ? cfg.folder : ''; }
+  catch(e){ return ''; }
 }
-
-ipcMain.handle('backup:auto-folder:get', async () => {
-  const folder = await readAutoBackupFolder();
-  return { selected: !!folder, folder };
-});
-
-ipcMain.handle('backup:auto-folder:choose', async (event) => {
-  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
-    title: 'انتخاب پوشه پشتیبان‌گیری خودکار',
-    properties: ['openDirectory', 'createDirectory']
-  });
-  if (result.canceled || !result.filePaths || !result.filePaths[0]) return { selected: false, canceled: true };
+ipcMain.handle('autoBackup:chooseFolder', async (event) => {
+  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title:'انتخاب پوشه پشتیبان خودکار', properties:['openDirectory','createDirectory'] });
+  if(result.canceled || !result.filePaths || !result.filePaths[0]) return { selected:false, canceled:true };
   const folder = result.filePaths[0];
-  await fs.mkdir(folder, { recursive: true });
-  await fs.mkdir(app.getPath('userData'), { recursive: true });
-  await fs.writeFile(autoBackupSettingsPath(), JSON.stringify({ folder }), 'utf8');
-  return { selected: true, folder };
+  await fs.mkdir(folder, {recursive:true});
+  await fs.writeFile(autoBackupConfigPath(), JSON.stringify({folder}), 'utf8');
+  return {selected:true};
 });
-
-ipcMain.handle('backup:auto-save', async (_event, payload) => {
-  if (!payload || typeof payload.dataBase64 !== 'string' || typeof payload.name !== 'string') throw new Error('اطلاعات پشتیبان خودکار نامعتبر است');
+ipcMain.handle('autoBackup:write', async (_event, payload) => {
+  if(!payload || typeof payload.dataBase64 !== 'string' || typeof payload.name !== 'string') throw new Error('اطلاعات پشتیبان خودکار نامعتبر است');
   const folder = await readAutoBackupFolder();
-  if (!folder) return { saved: false, needsFolder: true };
-  await fs.mkdir(folder, { recursive: true });
+  if(!folder) return {saved:false, reason:'folder-not-selected'};
+  await fs.mkdir(folder, {recursive:true});
+  const name = path.basename(payload.name).replace(/[^\w.\-]/g, '_');
   const raw = payload.dataBase64.replace(/^data:[^,]*,/, '');
-  const target = path.join(folder, path.basename(payload.name));
+  const target = path.join(folder, name);
   await fs.writeFile(target, Buffer.from(raw, 'base64'));
-  const names = (await fs.readdir(folder)).filter(n => /^family-auto-backup-.*\.json$/i.test(n));
-  const files = await Promise.all(names.map(async name => { const full = path.join(folder, name); const stat = await fs.stat(full); return { full, mtime: stat.mtimeMs }; }));
-  files.sort((a, b) => a.mtime - b.mtime);
-  while (files.length > 3) { const old = files.shift(); if (old.full !== target) await fs.unlink(old.full).catch(() => {}); }
-  return { saved: true, filePath: target };
+  const files = (await fs.readdir(folder)).filter(x => /^family-auto-backup-.*\.json$/i.test(x)).sort().reverse();
+  for(const old of files.slice(3)) { try{ await fs.unlink(path.join(folder, old)); }catch(e){} }
+  return {saved:true, fileName:name};
 });
 
 ipcMain.handle('app:quit', () => { app.quit(); return { closed: true }; });

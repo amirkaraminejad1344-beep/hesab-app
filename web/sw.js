@@ -5,6 +5,7 @@ const CACHE_MEDIA = `hesab-media-${CACHE_VERSION}`;
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './backup-saver-bridge.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
