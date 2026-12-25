@@ -1409,7 +1409,7 @@ function removePin(){ if(!hasPin()) return; if(!safeConfirm('PIN حذف شود؟
 const LICENSE_KEY = 'familyAccLicense';
 const APP_VERSION = 11;
 const GUEST_DAYS = 90;
-const LICENSE_PUBLIC_KEY = {kty:"EC",crv:"P-256",x:"mjD8vO8oE2nN4NUkUXp5wvV1BBfKoirpD4ePcpEX7VE",y:"WTEr9Fy_zpp7aEBaerzFtipl4-_An1HHdgcthgGJIQc",ext:true};
+const LICENSE_PUBLIC_KEY = {"kty":"EC","crv":"P-256","x":"5Ul0CQIJdBWovBf-0mpY0UOilyMvbgDxh0bfTgtWqdI","y":"j0RFM2NFHiYoSnrutk92e61ITHJ7WuTX7dtfMpBY8js","ext":true};
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
 function removeLicense(){ try{ localStorage.removeItem(LICENSE_KEY); }catch(e){} }
