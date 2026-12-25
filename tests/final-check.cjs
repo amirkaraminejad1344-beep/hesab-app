@@ -1,4 +1,6 @@
 const fs = require('fs');
+const os = require('os');
+const childProcess = require('child_process');
 const path = require('path');
 const vm = require('vm');
 const nodeCrypto = require('crypto');
@@ -42,6 +44,12 @@ if (!html.includes('function startInlineNoteEdit(id)') || !html.includes('ذخی
 if (!html.includes("on('etPartyId','change'") || !html.includes("on('tPartyId','change', async")) throw new Error('Adding a party from both transaction forms is incomplete');
 if (!html.includes('Signed owner/buyer grants remain valid across app updates')) throw new Error('Permanent signed licenses are still tied to the app build number');
 if (!html.includes("on('langSel','change'")) throw new Error('Language selector has no explicit behavior');
+if (!html.includes('ownerLicenseCode') || !html.includes('decodeSignedLicenseCode')) throw new Error('Buyer license code entry is missing');
+const uiMapMatch = html.match(/const UI_EN = (\{.*?\});\nconst UI_FA/s);
+if (!uiMapMatch || Object.keys(JSON.parse(uiMapMatch[1])).length < 170) throw new Error('English UI dictionary is incomplete');
+if ((html.match(/if\(isEnglishUI\(\)\) html = translatePrintHtml\(html\);/g)||[]).length < 3) throw new Error('Print/PDF English localization is incomplete');
+if (!html.includes('function applyLanguage(lang,persist)') || !html.includes('document.documentElement.dir=english?\'ltr\':\'rtl\'') || !html.includes('const UI_EN =')) throw new Error('Offline English UI localization is missing');
+if (!html.includes('applyLanguage(DB.data.ui.lang||\'fa\', false)')) throw new Error('Saved language is not restored on startup');
 if (!html.includes('chooseAutoBackupFolderBtn') || !html.includes('writeAutoBackup')) throw new Error('Automatic backup folder UI/desktop bridge missing');
 const nativePlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
 if (!nativePlugin.includes('ACTION_OPEN_DOCUMENT_TREE') || !nativePlugin.includes('takePersistableUriPermission') || !nativePlugin.includes('saveAutoBackup')) throw new Error('Android persistent automatic-backup folder support missing');
@@ -50,6 +58,7 @@ if (!fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').inc
 const signer = fs.readFileSync(path.join(__dirname, '../tools/license/issue-license.cjs'), 'utf8');
 new vm.Script(signer, { filename: 'tools/license/issue-license.cjs' });
 if (!signer.includes("type !== 'owner' && type !== 'buyer'") || !signer.includes('owner-private.pem') || signer.includes('BEGIN PRIVATE KEY')) throw new Error('Offline buyer/owner license signer is unsafe or incomplete');
+if (!signer.includes("type !== 'owner' && type !== 'buyer'") || !fs.existsSync(path.join(__dirname, '../tools/license/README_FA.txt'))) throw new Error('Buyer license issuance workflow is incomplete');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/manifest.json'), 'utf8'));
 if (manifest.display !== 'standalone' || !manifest.icons.some(x => x.sizes === '192x192') || !manifest.icons.some(x => x.sizes === '512x512')) throw new Error('PWA manifest or icons incomplete');
@@ -81,7 +90,7 @@ async function cryptographicChecks() {
   if (start < 0 || end < 0) throw new Error('License verification section not found');
   let licenseCode = html.slice(start, end);
   licenseCode = licenseCode.replace(/const LICENSE_PUBLIC_KEY = \{[^}]+\};/, `const LICENSE_PUBLIC_KEY = ${JSON.stringify({kty:pub.kty,crv:pub.crv,x:pub.x,y:pub.y,ext:true})};`);
-  const licenseCtx = { crypto, TextEncoder, Uint8Array, atob, console, Date, JSON, Number, String, RegExp,
+  const licenseCtx = { crypto, TextEncoder, TextDecoder, Uint8Array, atob, btoa, console, Date, JSON, Number, String, RegExp,
     normPhone: value => String(value).replace(/[^0-9]/g, '') };
   vm.createContext(licenseCtx);
   vm.runInContext(licenseCode, licenseCtx);
@@ -90,6 +99,21 @@ async function cryptographicChecks() {
   const signature = nodeCrypto.sign('sha256', Buffer.from(canonical), {key:keypair.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64');
   const signed = {payload,signature};
   if (!(await licenseCtx.verifySignedLicense(signed))) throw new Error('Valid signed license rejected');
+  const b64url = value => Buffer.from(value).toString('base64').replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+  const compactCode = 'HFL1.' + b64url(JSON.stringify(payload)) + '.' + b64url(Buffer.from(signature,'base64'));
+  if (!(await licenseCtx.verifySignedLicense(compactCode))) throw new Error('Valid compact buyer license code rejected');
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-license-test-'));
+  const licenseDir = path.join(tempRoot, 'tools', 'license');
+  const issuerDir = path.join(tempRoot, 'tools', 'license-issuer');
+  fs.mkdirSync(licenseDir, {recursive:true}); fs.mkdirSync(issuerDir, {recursive:true});
+  fs.copyFileSync(path.join(__dirname, '../tools/license/issue-license.cjs'), path.join(licenseDir, 'issue-license.cjs'));
+  fs.writeFileSync(path.join(issuerDir, 'owner-private.pem'), keypair.privateKey.export({type:'pkcs8',format:'pem'}));
+  childProcess.execFileSync(process.execPath, [path.join(licenseDir, 'issue-license.cjs'), 'buyer', '09123456789'], {cwd:tempRoot,stdio:'pipe'});
+  const generatedCode = fs.readFileSync(path.join(licenseDir, 'HesabFamily-BUYER-09123456789.txt'),'utf8').trim();
+  if (!(await licenseCtx.verifySignedLicense(generatedCode))) throw new Error('Offline buyer issuer generated an invalid code');
+
+  const tamperedCode = 'HFL1.' + b64url(JSON.stringify({...payload,phone:'09111111111'})) + '.' + compactCode.split('.')[2];
+  if (await licenseCtx.verifySignedLicense(tamperedCode)) throw new Error('Tampered compact license code accepted');
   const changed = {payload:{...payload,phone:'09111111111'},signature};
   if (await licenseCtx.verifySignedLicense(changed)) throw new Error('Tampered license accepted');
 

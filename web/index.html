@@ -633,9 +633,10 @@
     <h4>👑 ورود مالک / خریدار</h4>
     <div class="filterLabel">شماره موبایل</div>
     <input id="ownerPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxxx" maxlength="11" style="direction:ltr;text-align:left;font-family:monospace">
-    <div class="filterLabel">فایل مجوز امضاشده</div>
+    <div class="filterLabel">کد مجوز خریدار (یا فایل JSON)</div>
+    <input id="ownerLicenseCode" type="text" placeholder="HFL1...." style="direction:ltr;text-align:left;font-family:monospace">
+    <div class="hint">می‌توانید کد دریافتی از صادرکننده را وارد کنید؛ یا فایل JSON مجوز را انتخاب کنید.</div>
     <input id="ownerLicenseFile" type="file" accept="application/json,.json">
-    <div class="hint">فایل JSON مجوزی را که از صادرکننده دریافت کرده‌اید انتخاب کنید.</div>
     <div class="hint" id="ownerErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
     <div class="actions"><button class="sec" id="ownerCancelBtn">انصراف</button><button id="ownerOkBtn" style="background:linear-gradient(135deg,#c97a00,#a35c00)">فعال‌سازی دائمی</button></div>
   </div>
@@ -1023,7 +1024,7 @@ const $ = id => document.getElementById(id);
 const safeConfirm = m => { try{ return confirm(m); }catch(e){ return true; } };
 let toastT = null;
 function toast(m){ const el=$('toast'); if(!el) return; el.textContent=m; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),3600); }
-const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const faNum = n => isEnglishUI() ? String(n) : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
 const fmt = n => faNum((n||0).toLocaleString('en-US'));
 const pad2 = n => String(n).padStart(2,'0');
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1073,7 +1074,9 @@ const cmpDate = (a,b) => { let ka=dateKey(a), kb=dateKey(b); if(!ka&&!kb) return
 const isLeapJ = jy => { try{ return jalCal(jy).leap===0; }catch(e){ return false; } };
 const daysInJM = (jy,jm) => jm<=6 ? 31 : jm<=11 ? 30 : (isLeapJ(jy)?30:29);
 const firstWD = (jy,jm) => { try{ let [gy,gm,gd]=jToG(jy,jm,1); let d=new Date(gy,gm-1,gd); return {6:0,0:1,1:2,2:3,3:4,4:5,5:6}[d.getDay()]||0; }catch(e){ return 0; } };
-const MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const MONTHS_FA = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const MONTHS_EN = ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'];
+const MONTHS = MONTHS_FA.slice();
 let calTarget=null, calY=0, calM=0, calSel=null;
 
 function renderCal(){
@@ -1411,8 +1414,12 @@ const LICENSE_PUBLIC_KEY = {kty:"EC",crv:"P-256",x:"mjD8vO8oE2nN4NUkUXp5wvV1BBfK
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
 function removeLicense(){ try{ localStorage.removeItem(LICENSE_KEY); }catch(e){} }
+function decodeSignedLicenseCode(raw){
+  try{const parts=String(raw||'').trim().split('.');if(parts.length!==3||parts[0]!=='HFL1')return null;const fromUrl=x=>{let b=x.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return atob(b);};const payload=JSON.parse(new TextDecoder().decode(Uint8Array.from(fromUrl(parts[1]),c=>c.charCodeAt(0))));const signature=btoa(fromUrl(parts[2]));return {payload,signature};}catch(e){return null;}
+}
 async function verifySignedLicense(doc){
   try{
+    if(typeof doc === 'string') doc = decodeSignedLicenseCode(doc);
     if(!doc || !doc.payload || typeof doc.signature !== 'string') return null;
     const payload = doc.payload;
     if(payload.app !== 'hesab-family' || payload.v !== 1 || !['owner','buyer'].includes(payload.type)) return null;
@@ -1451,20 +1458,20 @@ function activateGuest(phoneRaw){
   saveLicense({type:'guest', phone, activatedAt:now, expiresAt:now + GUEST_DAYS*86400000, v:APP_VERSION});
   return true;
 }
-async function activateOwnerOrBuyer(phoneRaw, file){
+async function activateOwnerOrBuyer(phoneRaw, file, codeRaw){
   let err = $('ownerErr'); if(err) err.textContent = '';
   let phone = normPhone(phoneRaw);
   if(!/^09\d{9}$/.test(phone)){ if(err) err.textContent = 'شماره موبایل معتبر نیست'; return {ok:false}; }
-  if(!file){ if(err) err.textContent = 'فایل مجوز را انتخاب کنید'; return {ok:false}; }
+  if(!file && !String(codeRaw||'').trim()){ if(err) err.textContent = 'فایل یا کد مجوز را وارد کنید'; return {ok:false}; }
   try{
-    const doc = JSON.parse(await file.text());
+    const doc = file ? JSON.parse(await file.text()) : decodeSignedLicenseCode(codeRaw);
     const lic = await verifySignedLicense(doc);
     if(!lic){ if(err) err.textContent = 'فایل مجوز معتبر نیست یا برای این برنامه صادر نشده است'; return {ok:false}; }
     if(normPhone(lic.phone) !== phone){ if(err) err.textContent = 'این مجوز برای شماره موبایل واردشده صادر نشده است'; return {ok:false}; }
     saveLicense(lic); return {ok:true,type:lic.type};
   }catch(e){ if(err) err.textContent = 'خواندن فایل مجوز ممکن نشد'; return {ok:false}; }
 }
-function addBuyerCode(code, note){ return {ok:false,msg:'صدور مجوز باید با ابزار آفلاین و امضای مالک انجام شود'}; }
+function addBuyerCode(code, note){ return {ok:false,msg:'برای صدور مجوز معتبر، از ابزار آفلاین و کد امضاشده HFL1 استفاده کنید'}; }
 
 function removeBuyerCode(code){
   let c = normCode(code);
@@ -2683,6 +2690,7 @@ function printReport(type){
     <div class="footer">حساب خانواده · ${todayJ()}</div>
     <script>setTimeout(()=>{window.print();}, 500);<\/script>
     </body></html>`;
+  if(isEnglishUI()) html = translatePrintHtml(html);
   let w = window.open('', '_blank');
   if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
   w.document.write(html); w.document.close();
@@ -2737,6 +2745,7 @@ function printDetailReport(title, list, hint){
     <div class="footer">حساب خانواده · ${todayJ()}</div>
     <script>setTimeout(()=>{window.print();}, 500);<\/script>
     </body></html>`;
+  if(isEnglishUI()) html = translatePrintHtml(html);
   let w = window.open('', '_blank');
   if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
   w.document.write(html); w.document.close();
@@ -2816,6 +2825,7 @@ function printLowStock(){
     <div class="footer">حساب خانواده · ${todayJ()}</div>
     <div style="text-align:center;margin:18px 0"><button onclick="window.print()" style="padding:10px 22px">🖨️ چاپ / ذخیره PDF</button><p style="color:#666;font-size:12px">برای چاپ، دکمه بالا یا Ctrl+P را بزنید.</p></div>
     </body></html>`;
+  if(isEnglishUI()) html = translatePrintHtml(html);
   let w = window.open('', '_blank');
   if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
   w.document.write(html);
@@ -2871,7 +2881,17 @@ function updateAutoBackupUI(){
   info.innerHTML = 'محل: ' + targetLabel + '<br>✅ ' + faNum(arr.length) + ' نسخه محلی موجود<br>آخرین: ' + date + ' · ' + faNum(size) + ' KB';
   info.style.color = 'var(--ok)';
 }
+// ============ Offline Persian / English UI localization ============
+function isEnglishUI(){try{return !!(DB&&DB.data&&DB.data.ui&&DB.data.ui.lang==='en');}catch(e){return false;}}
+const UI_EN = {"حساب خانواده":"Family Accounting","نصب":"Install","برای استفاده از برنامه، وارد شوید":"Sign in to use the app","فعالسازی با فایل مجوز اختصاصی انجام میشود.":"Activation requires a personal license file.","خروج":"Exit","حساب فعال":"Active account","همه تراکنشها":"All transactions","در بازه":"Date range","حساب کل":"Overall balance","موجودی نقدی":"Cash balance","طلب از دیگران":"Receivables","بدهی به دیگران":"Payables","دریافت عادی":"Regular income","پرداخت عادی":"Regular expense","ثبت دریافتی / پرداختی / طرف حساب":"Add income / expense / contact","نوع":"Type","دریافتی":"Income","پرداختی":"Expense","طرف حساب":"Contact","جهت":"Direction","دریافتی از":"Received from","پرداختی به":"Paid to","مبلغ (تومان)":"Amount (Toman)","دسته":"Category","زیردسته":"Subcategory","واحد (اختیاری)":"Unit (optional)","مقدار":"Quantity","نام کالا بهطور خودکار از زیردسته انتخابشده گرفته میشود.":"The item name is automatically taken from the selected subcategory.","تاریخ تراکنش":"Transaction date","انتخاب تاریخ":"Select date","رسید (چند فایل، هر نوع فایل)":"Receipt (multiple files, any file type)","ثبت تراکنش":"Save transaction","عدم نمایش":"Hide","بستن":"Close","بازگشت به تراکنش":"Back to transactions","افزودن کالای انبار":"Add inventory item","افزودن کالا":"Add item","افزودن موجودی":"Add stock","مدیریت انبار":"Inventory management","چاپ لیست خرید":"Print shopping list","بستن لیست":"Close list","لیست کالاها":"Item list","افزودن یادداشت":"Add note","موضوع":"Subject","تاریخ":"Date","ساعت":"Time","متن":"Text","ذخیره یادداشت":"Save note","لیست یادداشتها":"Notes list","انتخاب گزارش":"Select report","گزارش هزینه":"Expense report","گزارش درآمد":"Income report","گزارش طرفها":"Contacts report","گردش حساب":"Account activity","فیلتر بازه تاریخ":"Date range filter","از تاریخ":"From date","تا تاریخ":"To date","هنوز تاریخ انتخاب نشده":"No date selected yet","حذف":"Delete","اعمال":"Apply","چاپ/PDF":"Print / PDF","نمایش پنجرهای":"Open in window","بایگانی مدارک":"Document archive","مدارک مهم خود را اینجا نگه دارید تا در هر زمان به آنها دسترسی داشته باشید.":"Store important documents here for easy access at any time.","افزودن مدرک":"Add document","مدیریت دستهها":"Category management","وضعیت لایسنس":"License status","انتقال لایسنس به دستگاه دیگر":"Transfer license to another device","خروج از حساب":"Sign out","همگامسازی ابری":"Cloud synchronization","وضعیت:":"Status:","متصل نیست":"Not connected","اتصال به فایل همگامسازی":"Connect sync file","قطع اتصال":"Disconnect","متن «درباره»":"About text","متنی که در پنجره درباره نمایش داده میشود":"Text displayed in the About window","ذخیره متن":"Save text","ظاهر برنامه":"Appearance","روز / شب":"Light / Dark","فونت":"Font","وزیرمتن":"Vazirmatn","سیستم":"System","اندازه فونت":"Font size","زبان":"Language","فارسی":"Persian","مدیریت اشخاص":"Contact management","افزودن":"Add","ویرایش و حذف":"Edit and delete","باز کردن مدیریت":"Open management","پشتیبانگیری خودکار":"Automatic backup","پشتیبان خودکار":"Automatic backup","انتخاب پوشه پشتیبان خودکار":"Choose automatic backup folder","بازیابی از آخرین پشتیبان محلی":"Restore latest local backup","پشتیبان کامل (با مدارک)":"Full backup (including documents)","ساخت پشتیبان رمزنگاریشده":"Create encrypted backup","بازیابی از فایل پشتیبان":"Restore from backup file","حسابها":"Accounts","ایجاد":"Create","قفل (PIN)":"Lock (PIN)","ذخیره":"Save","انصراف":"Cancel","تعیین / تغییر PIN":"Set / change PIN","نصب برنامه":"Install app","نصب روی دستگاه":"Install on device","پشتیبان دستی (دادههای اصلی)":"Manual backup (main data)","خروجی فایل JSON":"Export JSON file","بازیابی از فایل JSON:":"Restore from JSON file:","پاککردن کل دادهها":"Delete all data","منو":"Menu","انبار":"Inventory","یادداشت":"Notes","گزارش":"Reports","ماشین حساب":"Calculator","تنظیمات":"Settings","درباره":"About","مهمان — ۹۰ روز":"Guest — 90 days","فعالسازی با فایل مجوز":"Activate with license file","ورود مهمان":"Guest access","شماره موبایل":"Mobile number","فعالسازی ۹۰ روز":"Activate 90-day trial","ورود مالک / خریدار":"Owner / buyer sign-in","فایل مجوز امضاشده":"Signed license file","فایل JSON مجوزی را که از صادرکننده دریافت کردهاید انتخاب کنید.":"Select the license JSON file provided by the issuer.","فعالسازی دائمی":"Activate permanently","انتقال لایسنس":"Transfer license","برای انتقال، این اطلاعات را کپی و در دستگاه جدید وارد کنید:":"Copy this information and enter it on the new device:","محتوای فایل مجوز برای انتقال":"License file content for transfer","کپی همه":"Copy all","درباره برنامه":"About the app","بازگشت":"Back","تغییر نام":"Rename","حذف طرف":"Delete contact","گزارش دسته":"Category report","تغییر نام دسته":"Rename category","حذف دسته":"Delete category","کالا":"Item","ورود":"Entry","ثبت":"Save","بازه":"Range","از":"From","انتخاب":"Select","تا":"To","تأیید":"Confirm","دستهها":"Categories","هزینه":"Expense","درآمد":"Income","امروز":"Today","ویرایش":"Edit","طرف":"Contact","مبلغ":"Amount","رسید (چند فایل)":"Receipt (multiple files)","ورود/خروج":"Stock in/out","تاریخچه":"History","موجودی:":"Stock:","حد هشدار":"Alert threshold","ویرایش کالا":"Edit item","نام کالا":"Item name","واحد":"Unit","حد هشدار (اختیاری)":"Alert threshold (optional)","کاهش موجودی":"Remove stock","سوابق کالا":"Item history","ذخیره تغییرات":"Save changes","ذخیره پشتیبان":"Save backup","نام فایل":"File name","بله":"Yes","خیر":"No","انتخاب کالا از انبار":"Select item from inventory","فایل (عکس یا PDF)":"File (image or PDF)","نام مدرک":"Document name","صاحب مدرک":"Document owner","توضیح (اختیاری)":"Description (optional)","مدیریت دستهبندی مدارک":"Document category management","صاحبان مدارک":"Document owners","زیردستههای مدارک":"Document subcategories","مدرک":"Document","اشتراک":"Share","پرینت":"Print","پشتیبان کامل":"Full backup","یک رمز قوی انتخاب کنید. اگر فراموش شود، بازیابی ممکن نیست.":"Choose a strong password. It cannot be recovered if forgotten.","رمز (حداقل ۶ کاراکتر)":"Password (at least 6 characters)","تکرار رمز":"Confirm password","ساخت فایل":"Create file","بازیابی از پشتیبان":"Restore backup","فایل(های) پشتیبان":"Backup file(s)","رمز فایل":"Backup password","بازیابی":"Restore","کد مجوز خریدار (یا فایل JSON)":"Buyer license code (or JSON file)","می‌توانید کد دریافتی از صادرکننده را وارد کنید؛ یا فایل JSON مجوز را انتخاب کنید.":"Enter the code provided by the issuer, or choose the license JSON file.","تعداد":"Count","دریافت":"Received","پرداخت":"Paid","خالص":"Net","توضیح":"Description","حساب:":"Account:","تاریخ چاپ:":"Print date:","لیست خرید اقلام کم‌موجود":"Low-stock shopping list","تعداد اقلام":"Number of items","موجودی":"Stock","نیاز به خرید":"Needed to buy","تراکنشی نیست":"No transactions","خواربار":"Groceries","اجاره":"Rent","قبوض":"Utilities","درمان":"Medical","حمل‌ونقل":"Transportation","تفریح":"Entertainment","هدیه":"Gift","حقوق":"Salary","فروش":"Sales","هدیه دریافتی":"Gift received","سود":"Profit","ملکی":"Property","پزشکی":"Medical","مالی":"Financial","تحصیلی":"Education"};
+const UI_FA = Object.keys(UI_EN).reduce((o,k)=>(o[UI_EN[k]]=k,o),{});
+function translatePrintHtml(markup){let out=String(markup).replace(/\u200c/g,'').replace('<html dir="rtl" lang="fa">','<html dir="ltr" lang="en">');Object.keys(UI_EN).sort((a,b)=>b.length-a.length).forEach(k=>{out=out.split(k).join(UI_EN[k]);});return out;}
+function translateUiValue(value,toEnglish){const raw=String(value==null?'':value),clean=raw.replace(/[\u200c\u00ad]/g,'').trim(),dict=toEnglish?UI_EN:UI_FA;let lookup=clean;const lead=(lookup.match(/^[^A-Za-z\u0600-\u06FF0-9]+/)||[''])[0];if(lead)lookup=lookup.slice(lead.length).trim();if(dict[clean])return raw.replace(clean,dict[clean]);if(dict[lookup])return raw.replace(clean,(lead?lead:'')+dict[lookup]);let out=raw;if(toEnglish){out=out.replace(/(\d+) کالا در انبار/g,'$1 items in inventory').replace(/باقی: ?(\d+) روز/g,'$1 days remaining').replace(/شناسه مجوز:/g,'License ID:').replace(/مالک همیشگی/g,'Permanent owner').replace(/دسترسی دائمی/g,'Lifetime access').replace(/لایسنس فعال نیست/g,'No active license').replace(/منقضی/g,'Expired').replace(/مهمان/g,'Guest');}return out;}
+function localizeNode(node,toEnglish){if(node.nodeType===3){const v=translateUiValue(node.nodeValue,toEnglish);if(v!==node.nodeValue)node.nodeValue=v;return;}if(node.nodeType!==1||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/i.test(node.tagName))return;for(const a of ['placeholder','title','aria-label'])if(node.hasAttribute(a)){const v=translateUiValue(node.getAttribute(a),toEnglish);if(v!==node.getAttribute(a))node.setAttribute(a,v);}for(const c of Array.from(node.childNodes))localizeNode(c,toEnglish);}
+let uiLanguageObserver=null;
+function applyLanguage(lang,persist){const english=lang==='en';try{DB.data.ui.lang=english?'en':'fa';if(persist!==false)DB.save();}catch(e){}document.documentElement.lang=english?'en':'fa';document.documentElement.dir=english?'ltr':'rtl';const sel=$('langSel');if(sel)sel.value=english?'en':'fa';document.body.classList.toggle('ui-english',english);if(uiLanguageObserver){uiLanguageObserver.disconnect();uiLanguageObserver=null;}localizeNode(document.body,english);window.__hfLangObserverStarted=false;if(english){uiLanguageObserver=new MutationObserver(records=>{for(const r of records){if(r.type==='childList')r.addedNodes.forEach(n=>localizeNode(n,true));else if(r.type==='characterData')localizeNode(r.target,true);}});uiLanguageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});window.__hfLangObserverStarted=true;}const months=english?MONTHS_EN:MONTHS_FA;for(let i=0;i<12;i++)MONTHS[i]=months[i];try{if($('calTitle'))renderCal();}catch(e){}}
 function initUI(){
+  try{ applyLanguage(DB.data.ui.lang||'fa', false); }catch(e){}
   try{ applyFont(DB.data.ui.font); }catch(e){}
   try{ applyFontSize(DB.data.ui.fs); }catch(e){}
   try{ applyTheme(); }catch(e){}
@@ -3831,11 +3851,11 @@ function bindEvents(){
   on('licEntryBtn','click', () => $('licenseModalBg').classList.add('show'));
   on('licCloseBtn','click', () => $('licenseModalBg').classList.remove('show'));
   on('licGuestBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('guestFormBg').classList.add('show'); $('guestErr').textContent = ''; $('guestPhone').value = ''; });
-  on('licOwnerBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('ownerFormBg').classList.add('show'); $('ownerErr').textContent = ''; $('ownerPhone').value = ''; if($('ownerLicenseFile')) $('ownerLicenseFile').value = ''; });
+  on('licOwnerBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('ownerFormBg').classList.add('show'); $('ownerErr').textContent = ''; $('ownerPhone').value = ''; if($('ownerLicenseFile')) $('ownerLicenseFile').value = ''; if($('ownerLicenseCode')) $('ownerLicenseCode').value = ''; });
   on('guestCancelBtn','click', () => $('guestFormBg').classList.remove('show'));
   on('ownerCancelBtn','click', () => $('ownerFormBg').classList.remove('show'));
   on('guestOkBtn','click', () => { if(activateGuest(($('guestPhone').value||'').trim())) completeActivation(); });
-  on('ownerOkBtn','click', async () => { let p = ($('ownerPhone').value||'').trim(), f = $('ownerLicenseFile').files && $('ownerLicenseFile').files[0]; let r = await activateOwnerOrBuyer(p, f); if(r.ok) completeActivation(); });
+  on('ownerOkBtn','click', async () => { let p = ($('ownerPhone').value||'').trim(), f = $('ownerLicenseFile').files && $('ownerLicenseFile').files[0]; let code = $('ownerLicenseCode') ? $('ownerLicenseCode').value : ''; let r = await activateOwnerOrBuyer(p, f, code); if(r.ok) completeActivation(); });
   ['licenseModalBg','guestFormBg','ownerFormBg'].forEach(id => { let el = $(id); if(!el) return; el.addEventListener('click', e => { if(e.target === el) el.classList.remove('show'); }); });
 
   on('logoutBtn','click', () => { if(!safeConfirm('از حساب خارج می‌شوید؟')) return; removeLicense(); location.reload(); });
@@ -3851,7 +3871,7 @@ function bindEvents(){
   on('themeBtn','click', toggleTheme);
   on('themeSwitch','click', toggleTheme);
   on('fontSel','change', e => applyFont(e.target.value));
-  on('langSel','change', e => { if(e.target.value === 'en'){ e.target.value='fa'; toast('ترجمه کامل انگلیسی هنوز آماده نیست؛ زبان فارسی حفظ شد.'); } else { try{ DB.data.ui.lang='fa'; DB.save(); }catch(err){} } });
+  on('langSel','change', e => { applyLanguage(e.target.value, true); toast(e.target.value==='en'?'English language enabled':'زبان فارسی فعال شد'); });
   document.querySelectorAll('.fsBtns button').forEach(b => b.addEventListener('click', () => applyFontSize(+b.dataset.fs)));
 
   // فرمت مبلغ
