@@ -53,6 +53,9 @@ const nativePlugin = fs.readFileSync(path.join(__dirname, '../tools/android/Back
 if (!nativePlugin.includes('ACTION_OPEN_DOCUMENT_TREE') || !nativePlugin.includes('takePersistableUriPermission') || !nativePlugin.includes('saveAutoBackup')) throw new Error('Android persistent automatic-backup folder support missing');
 if (!fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('chooseAutoBackupFolder') || !fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('writeAutoBackup')) throw new Error('Desktop automatic-backup folder bridge missing');
 
+const repairScript = fs.readFileSync(path.join(__dirname, '../repair-license-key.cjs'), 'utf8');
+new vm.Script(repairScript, { filename: 'repair-license-key.cjs' });
+if (!repairScript.includes('crypto.createPublicKey') || !repairScript.includes('owner-private.pem') || repairScript.includes('BEGIN PRIVATE KEY')) throw new Error('Local license-key repair tool is unsafe or incomplete');
 const signer = fs.readFileSync(path.join(__dirname, '../tools/license/issue-license.cjs'), 'utf8');
 new vm.Script(signer, { filename: 'tools/license/issue-license.cjs' });
 if (!signer.includes("type !== 'owner' && type !== 'buyer'") || !signer.includes('owner-private.pem') || signer.includes('BEGIN PRIVATE KEY')) throw new Error('Offline buyer/owner license signer is unsafe or incomplete');
@@ -92,6 +95,21 @@ async function cryptographicChecks() {
     normPhone: value => String(value).replace(/[^0-9]/g, '') };
   vm.createContext(licenseCtx);
   vm.runInContext(licenseCode, licenseCtx);
+  // Exercise the repair utility with a temporary key pair; never use a real private key in tests.
+  const repairRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-key-repair-'));
+  const repairProject = path.join(repairRoot, 'project');
+  fs.mkdirSync(path.join(repairProject, 'web'), {recursive:true});
+  const placeholderHtml = '<script>const LICENSE_PUBLIC_KEY = {kty:\"EC\",crv:\"P-256\",x:\"old\",y:\"old\",ext:true};</script>';
+  fs.writeFileSync(path.join(repairProject, 'package.json'), JSON.stringify({name:'hesab-family',version:'5.1.6'}));
+  fs.writeFileSync(path.join(repairProject, 'web', 'index.html'), placeholderHtml);
+  fs.writeFileSync(path.join(repairProject, 'index.html'), placeholderHtml);
+  const repairKeyPath = path.join(repairRoot, 'owner-private.pem');
+  fs.writeFileSync(repairKeyPath, keypair.privateKey.export({type:'pkcs8',format:'pem'}));
+  childProcess.execFileSync(process.execPath, [path.join(__dirname, '../repair-license-key.cjs'), repairProject, repairKeyPath], {stdio:'pipe'});
+  const repairedHtml = fs.readFileSync(path.join(repairProject, 'web', 'index.html'), 'utf8');
+  if (!repairedHtml.includes('\"x\":\"' + pub.x + '\"') || !repairedHtml.includes('\"y\":\"' + pub.y + '\"')) throw new Error('Local key repair did not embed the matching public key');
+  if (fs.readFileSync(path.join(repairProject, 'web', 'index.html'), 'utf8') !== fs.readFileSync(path.join(repairProject, 'index.html'), 'utf8')) throw new Error('Local key repair did not synchronize app entrypoints');
+  if (!fs.readFileSync(path.join(repairProject, '.gitignore'), 'utf8').includes('owner-private.pem')) throw new Error('Private key ignore rule was not added');
   const payload = {app:'hesab-family',v:1,type:'buyer',phone:'09123456789',issuedAt:Date.now(),expiresAt:null,licenseId:'test-license'};
   const canonical = JSON.stringify({app:payload.app,v:payload.v,type:payload.type,phone:payload.phone,issuedAt:payload.issuedAt,expiresAt:payload.expiresAt,licenseId:payload.licenseId});
   const signature = nodeCrypto.sign('sha256', Buffer.from(canonical), {key:keypair.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64');
@@ -131,5 +149,5 @@ async function cryptographicChecks() {
 }
 
 cryptographicChecks().then(() => {
-  console.log(JSON.stringify({ result: 'PASS', inlineScripts: scripts.length, uniqueHtmlIds: ids.length, duplicateIds: 0, trialDays: 90, signedLicenseVerification: 'pass (valid accepted, tampered rejected)', encryptedBackup: 'pass (AES-GCM/PBKDF2 roundtrip; wrong password rejected)', documentArchive: 'present', rtl: true, manifest: 'valid', serviceWorker: 'syntax valid' }, null, 2));
+  console.log(JSON.stringify({ result: 'PASS', inlineScripts: scripts.length, uniqueHtmlIds: ids.length, duplicateIds: 0, trialDays: 90, signedLicenseVerification: 'pass (valid accepted, tampered rejected)', licenseKeyRepair: 'pass (public key derived locally; private key not copied)', encryptedBackup: 'pass (AES-GCM/PBKDF2 roundtrip; wrong password rejected)', documentArchive: 'present', rtl: true, manifest: 'valid', serviceWorker: 'syntax valid' }, null, 2));
 }).catch(error => { console.error(error); process.exit(1); });

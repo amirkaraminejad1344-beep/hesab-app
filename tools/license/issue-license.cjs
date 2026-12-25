@@ -12,9 +12,27 @@ const type = String(process.argv[2] || '').toLowerCase();
 const phone = String(process.argv[3] || '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^0-9]/g, '');
 if (type !== 'owner' && type !== 'buyer') fail('نوع مجوز باید owner یا buyer باشد.');
 if (!/^09\d{9}$/.test(phone)) fail('شماره موبایل باید ۱۱ رقم و با 09 شروع شود.');
-const keyCandidates = [path.join(__dirname, 'owner-private.pem'), path.join(__dirname, '..', 'license-issuer', 'owner-private.pem')];
-const keyPath = keyCandidates.find(p => fs.existsSync(p));
-if (!keyPath) fail('فایل محرمانه owner-private.pem را کنار این اسکریپت یا در پوشه tools/license-issuer قرار دهید. آن را در GitHub بارگذاری نکنید.');
+function locatePrivateKey() {
+  const candidates = [];
+  if (process.env.HF_LICENSE_PRIVATE_KEY) candidates.push(path.resolve(process.env.HF_LICENSE_PRIVATE_KEY));
+  candidates.push(path.join(process.cwd(), 'owner-private.pem'));
+  candidates.push(path.join(process.cwd(), 'hf515_signer_private', 'owner-private.pem'));
+  candidates.push(path.join(__dirname, 'owner-private.pem'));
+  candidates.push(path.join(__dirname, '..', 'license-issuer', 'owner-private.pem'));
+  let current = process.cwd();
+  for (let i = 0; i < 7 && current; i++) {
+    candidates.push(path.join(current, 'hf515_signer_private', 'owner-private.pem'));
+    candidates.push(path.join(current, 'owner-private.pem'));
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return candidates.find(candidate => {
+    try { return fs.existsSync(candidate) && fs.statSync(candidate).isFile(); } catch (_) { return false; }
+  });
+}
+const keyPath = locatePrivateKey();
+if (!keyPath) fail('فایل محرمانه owner-private.pem پیدا نشد. آن را فقط در پوشه hf515_signer_private نگه دارید؛ هرگز در GitHub بارگذاری نکنید.');
 const output = process.argv[4] ? path.resolve(process.argv[4]) : path.join(__dirname, 'HesabFamily-' + type.toUpperCase() + '-' + phone + '.json');
 const payload = {
   app: 'hesab-family',
