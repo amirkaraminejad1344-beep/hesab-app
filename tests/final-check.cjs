@@ -6,6 +6,15 @@ const vm = require('vm');
 const nodeCrypto = require('crypto');
 const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
 if (fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8') !== html) throw new Error('Root and web entrypoints are out of sync');
+// Party management regression guards for the 5.1.6 first-stage correction.
+for (const marker of [
+  'function normalizePartyName(value)',
+  'function findPartyByName(name, exceptId)',
+  'async function savePartyName(id, proposedName)',
+  'نام و نام خانوادگی طرف‌حساب',
+  'title=\"ویرایش نام و نام خانوادگی\"',
+  'طرف‌حساب جدید:'
+]) if (!html.includes(marker)) throw new Error('Party management regression: missing ' + marker);
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(x => x[1]).filter(x => x.trim());
 if (!scripts.length) throw new Error('No inline JavaScript found');
 for (const [i, code] of scripts.entries()) new vm.Script(code, { filename: `inline-script-${i}.js` });

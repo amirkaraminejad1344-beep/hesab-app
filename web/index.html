@@ -533,7 +533,7 @@
 
     <div class="card">
       <h3>👤 مدیریت اشخاص</h3>
-      <div class="flexline" style="margin-bottom:8px"><input id="pName" placeholder="نام شخص"><button class="mini" id="addPartyBtn">افزودن</button></div>
+      <div class="flexline" style="margin-bottom:8px"><input id="pName" placeholder="نام و نام خانوادگی طرف‌حساب" autocomplete="name"><button class="mini" id="addPartyBtn">افزودن</button></div>
       <button class="sec" id="openPartyMgmtBtn" style="width:100%">✏️ ویرایش و حذف</button>
     </div>
 
@@ -2046,7 +2046,7 @@ function renderPartyMgmtList(){
     let mR = (p.log||[]).filter(l => inRangeJ(l.dateJ)).reduce((s,l) => s + l.amount, 0);
     let mT = p.balance || 0;
     let cR = mR - (rN[p.id]||0), cT = mT - (aN[p.id]||0);
-    return `<div class="twoColRow"><div class="name">${esc(p.name)}</div><div class="num ${cR>=0?'pos':'neg'}">${fmt(Math.abs(cR))}</div><div class="num ${cT>=0?'pos':'neg'}">${fmt(Math.abs(cT))}</div><div style="display:flex;gap:3px"><button class="sec mini" data-bal="${p.id}">⚖️</button><button class="sec mini" data-ren="${p.id}">✏️</button><button class="del" data-del="${p.id}">✕</button></div></div>`;
+    return `<div class="twoColRow"><div class="name">${esc(p.name)}</div><div class="num ${cR>=0?'pos':'neg'}">${fmt(Math.abs(cR))}</div><div class="num ${cT>=0?'pos':'neg'}">${fmt(Math.abs(cT))}</div><div style="display:flex;gap:3px"><button class="sec mini" data-bal="${p.id}">⚖️</button><button class="sec mini" type="button" data-ren="${esc(p.id)}" title="ویرایش نام و نام خانوادگی">ویرایش</button><button class="del" data-del="${p.id}">✕</button></div></div>`;
   }).join('');
   el.querySelectorAll('[data-bal]').forEach(b => b.addEventListener('click', () => changeBalance(b.getAttribute('data-bal'))));
   el.querySelectorAll('[data-ren]').forEach(b => b.addEventListener('click', () => renameParty(b.getAttribute('data-ren'))));
@@ -2414,10 +2414,37 @@ function refreshStoreSubcatOptions(){ let cS = $('sCat'), sS = $('sSubcat'); if(
 
 // ============ طرف‌ها ============
 function openPartyMgmt(){ $('pSearch').value=''; renderPartyMgmtList(); $('partyMgmtBg').classList.add('show'); }
-async function addParty(){ let inp = $('pName'); if(!inp) return; let n = inp.value.trim(); if(!n) return; if(DB.data.parties.some(p => p.name === n)){ toast('وجود دارد'); return; } DB.data.parties.push({id:'p'+Date.now(), name:n, balance:0, log:[]}); inp.value = ''; await DB.save(); refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList(); await renderAll(); }
-async function delParty(id){ let p=DB.data.parties.find(x => String(x.id)===String(id)); if(!p) return; if(DB.data.trans.some(t => String(t.partyId) === String(id)) || (p.log||[]).length || Number(p.balance||0)!==0){ toast('این شخص دارای سوابق مالی یا مانده حساب است؛ برای حفظ سوابق، حذف مستقیم مجاز نیست. نام شخص را در صورت نیاز ویرایش کنید.'); return; } if(!safeConfirm('شخص بدون سابقه مالی حذف شود؟')) return; DB.data.parties = DB.data.parties.filter(x => String(x.id) !== String(id)); await DB.save(); refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList(); await renderAll(); toast('شخص حذف شد'); }
+function normalizePartyName(value){ return String(value||'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLocaleLowerCase(); }
+function findPartyByName(name, exceptId){ const key=normalizePartyName(name); return DB.data.parties.find(x => normalizePartyName(x.name)===key && (exceptId==null || String(x.id)!==String(exceptId))); }
+async function savePartyName(id, proposedName){
+  const p=DB.data.parties.find(x => String(x.id)===String(id));
+  if(!p) return false;
+  const name=String(proposedName||'').replace(/[\u200c\s]+/g,' ').trim();
+  if(!name){ toast('نام و نام خانوادگی را وارد کنید'); return false; }
+  if(findPartyByName(name,id)){ toast('این نام و نام خانوادگی قبلاً ثبت شده است'); return false; }
+  if(name===p.name) return false;
+  const oldName=p.name; p.name=name;
+  try{
+    await DB.save();
+    refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList();
+    await renderAll();
+    if(partyDetailId && String(partyDetailId)===String(id) && $('partyTransTitle')) $('partyTransTitle').textContent='📋 '+name;
+    toast('نام و نام خانوادگی با موفقیت ویرایش شد');
+    return true;
+  }catch(err){ p.name=oldName; console.error('save party name failed',err); toast('ذخیره نام انجام نشد؛ اطلاعات قبلی حفظ شد'); return false; }
+}
+async function addParty(){
+  let inp=$('pName'); if(!inp) return;
+  let name=String(inp.value||'').replace(/[\u200c\s]+/g,' ').trim();
+  if(!name){ toast('نام و نام خانوادگی را وارد کنید'); return; }
+  if(findPartyByName(name)){ toast('این نام و نام خانوادگی قبلاً ثبت شده است'); return; }
+  const party={id:'p'+Date.now(),name,balance:0,log:[]}; DB.data.parties.push(party);
+  try{ await DB.save(); inp.value=''; refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList(); await renderAll(); toast('طرف‌حساب ثبت شد'); }
+  catch(err){ DB.data.parties=DB.data.parties.filter(x=>String(x.id)!==String(party.id)); console.error('add party failed',err); toast('ثبت طرف‌حساب انجام نشد'); }
+}
+async function delParty(id){ let p=DB.data.parties.find(x => String(x.id)===String(id)); if(!p) return; if(DB.data.trans.some(t => String(t.partyId) === String(id)) || (p.log||[]).length || Number(p.balance||0)!==0){ toast('این شخص دارای سوابق مالی یا مانده حساب است؛ برای حفظ سوابق، حذف مستقیم مجاز نیست. نام شخص را در صورت نیاز ویرایش کنید.'); return; } if(!safeConfirm('شخص بدون سابقه مالی حذف شود؟')) return; const old=DB.data.parties.slice(); DB.data.parties=DB.data.parties.filter(x=>String(x.id)!==String(id)); try{ await DB.save(); refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList(); await renderAll(); toast('شخص حذف شد'); }catch(err){ DB.data.parties=old; console.error('delete party failed',err); toast('حذف انجام نشد؛ اطلاعات قبلی حفظ شد'); } }
 async function changeBalance(id){ let p = DB.data.parties.find(x => String(x.id) === String(id)); if(!p) return; let amt = parseAmount(prompt('مبلغ تعدیل:')||''); if(!amt) return; p.balance = (p.balance||0) + amt; p.log = p.log||[]; p.log.push({amount:amt, dateJ:todayJ()}); await DB.save(); renderPartyMgmtList(); await renderAll(); }
-async function renameParty(id){ let p = DB.data.parties.find(x => String(x.id) === String(id)); if(!p) return; let nn = prompt('نام جدید:', p.name); if(!nn || !nn.trim() || nn.trim() === p.name) return; let name = nn.trim(); if(DB.data.parties.some(x => x.name === name && String(x.id) !== String(id))){ toast('وجود دارد'); return; } p.name = name; await DB.save(); refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList(); await renderAll(); }
+async function renameParty(id){ let p=DB.data.parties.find(x=>String(x.id)===String(id)); if(!p) return; let nn=prompt('نام و نام خانوادگی جدید را وارد کنید:',p.name); if(nn===null) return; await savePartyName(id,nn); }
 
 // ============ یادداشت ============
 async function addOrUpdateNote(){
@@ -2569,18 +2596,11 @@ function renderPartyDetailBody(){
 }
 async function partyDetailRename(){
   if(!partyDetailId) return;
-  let p = DB.data.parties.find(x => String(x.id) === String(partyDetailId));
+  const p=DB.data.parties.find(x=>String(x.id)===String(partyDetailId));
   if(!p) return;
-  let nn = prompt('نام جدید:', p.name);
-  if(!nn || !nn.trim() || nn.trim() === p.name) return;
-  let name = nn.trim();
-  if(DB.data.parties.some(x => x.name === name && String(x.id) !== String(p.id))){ toast('وجود دارد'); return; }
-  p.name = name;
-  await DB.save();
-  refreshPartyOptions('t'); refreshPartyOptions('et'); renderPartyMgmtList();
-  await renderAll();
-  $('partyTransTitle').textContent = '📋 ' + name;
-  toast('✅ تغییر نام داده شد');
+  const nn=prompt('نام و نام خانوادگی جدید را وارد کنید:',p.name);
+  if(nn===null) return;
+  await savePartyName(partyDetailId,nn);
 }
 async function partyDetailDelete(){
   if(!partyDetailId) return;
@@ -3871,8 +3891,8 @@ function bindEvents(){
   on('addTransBtn','click', addTrans);
   on('tMainType','change', () => { let v = $('tMainType').value; showPartyBox('t', v === 'party'); refreshCatOptionsFor('t'); updateTransStoreLink(); });
   on('tPartyDir','change', () => { refreshCatOptionsFor('t'); updateTransStoreLink(); });
-  on('tPartyId','change', async () => { if($('tPartyId').value !== '__add_new__') return; let n = prompt('نام طرف جدید:'); if(!n || !n.trim()){ refreshPartyOptions('t'); return; } let name=n.trim(); let p=DB.data.parties.find(x => x.name.toLocaleLowerCase()===name.toLocaleLowerCase()); if(!p){ p={id:'p'+Date.now(),name,balance:0,log:[]}; DB.data.parties.push(p); await DB.save(); } refreshPartyOptions('t'); refreshPartyOptions('et'); $('tPartyId').value=p.id; renderPartyMgmtList(); toast('طرف حساب ثبت شد'); });
-on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__') return; let n=prompt('نام طرف جدید:'); if(!n || !n.trim()){ refreshPartyOptions('et'); return; } let name=n.trim(); let p=DB.data.parties.find(x => x.name.toLocaleLowerCase()===name.toLocaleLowerCase()); if(!p){ p={id:'p'+Date.now(),name,balance:0,log:[]}; DB.data.parties.push(p); await DB.save(); } refreshPartyOptions('t'); refreshPartyOptions('et'); $('etPartyId').value=p.id; renderPartyMgmtList(); toast('طرف حساب ثبت شد'); });
+  on('tPartyId','change', async () => { if($('tPartyId').value !== '__add_new__') return; let n=prompt('نام و نام خانوادگی طرف‌حساب جدید:'); if(n===null || !n.trim()){ refreshPartyOptions('t'); return; } let name=String(n).replace(/[\u200c\s]+/g,' ').trim(); let p=findPartyByName(name); if(!p){ p={id:'p'+Date.now(),name,balance:0,log:[]}; DB.data.parties.push(p); try{ await DB.save(); }catch(err){ DB.data.parties=DB.data.parties.filter(x=>String(x.id)!==String(p.id)); console.error(err); toast('ثبت طرف‌حساب انجام نشد'); refreshPartyOptions('t'); return; } } refreshPartyOptions('t'); refreshPartyOptions('et'); $('tPartyId').value=p.id; renderPartyMgmtList(); toast('طرف‌حساب انتخاب شد'); });
+on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__') return; let n=prompt('نام و نام خانوادگی طرف‌حساب جدید:'); if(n===null || !n.trim()){ refreshPartyOptions('et'); return; } let name=String(n).replace(/[\u200c\s]+/g,' ').trim(); let p=findPartyByName(name); if(!p){ p={id:'p'+Date.now(),name,balance:0,log:[]}; DB.data.parties.push(p); try{ await DB.save(); }catch(err){ DB.data.parties=DB.data.parties.filter(x=>String(x.id)!==String(p.id)); console.error(err); toast('ثبت طرف‌حساب انجام نشد'); refreshPartyOptions('et'); return; } } refreshPartyOptions('t'); refreshPartyOptions('et'); $('etPartyId').value=p.id; renderPartyMgmtList(); toast('طرف‌حساب انتخاب شد'); });
   on('tCat','change', () => { if($('tCat').value === '__add_new__') promptAddCategory('t'); else refreshSubcatOptions('t'); });
   on('tSubcat','change', () => { if($('tSubcat').value === '__add_new__') promptAddSubcategory('t'); else if($('tAddToStore').checked) updateStoreItemPreview(); });
   on('tAddToStore','change', updateTransStoreFields);

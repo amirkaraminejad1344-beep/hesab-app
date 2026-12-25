@@ -58,9 +58,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "حسابداری خانواده",
       "installerLanguages": [
-        "en_US"
+        "fa_IR"
       ],
-      "language": "1033"
+      "language": "1065"
     },
     "buildVersion": "5.1.6",
     "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
