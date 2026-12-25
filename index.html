@@ -32,8 +32,8 @@
   button.sec{background:var(--chip);color:var(--pri)}
   button.del{background:var(--bad);padding:5px 9px;width:auto;font-size:12px}
   button.mini{width:auto;padding:6px 10px;font-size:12px}
-  .icon{border:none !important;background:transparent !important;cursor:pointer;font-size:23px;padding:9px 11px;border-radius:10px;color:var(--pri2);font-weight:700;width:auto !important;margin:0 !important;flex:none !important;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;text-shadow:0 0 0 currentColor}
-  .icon:hover{background:var(--chip) !important;color:var(--pri) !important;filter:brightness(.88)}
+  .icon{border:none !important;background:transparent !important;cursor:pointer;font-size:15px;padding:6px 8px;border-radius:10px;color:#94a3b8;width:auto !important;margin:0 !important;flex:none !important;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .icon:hover{background:var(--chip) !important;color:var(--pri) !important}
   .row{display:flex;gap:8px}.row>*{flex:1}
   .item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding:7px 0;font-size:calc(var(--fs) - 1px)}
   .item:last-child{border:none}
@@ -119,7 +119,7 @@
   .transCard .buttons{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
   .subcat{font-size:11px;background:#f0f5ff;color:#1a4a9e;padding:2px 8px;border-radius:6px;display:inline-block;margin:2px 0}
   .noteTxt{font-size:11px;color:var(--mut);white-space:pre-wrap;margin-top:2px}
-  .receiptUploader{display:flex;gap:8px;align-items:center;margin-bottom:8px}.receiptUploader button{flex:1;min-height:46px;min-width:0;font-size:20px;padding:10px 8px;display:flex;align-items:center;justify-content:center}
+  .receiptUploader{display:flex;gap:6px;align-items:center;margin-bottom:8px}.receiptUploader button{flex:1}
   .receiptPreview{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   .receiptPreview .itemImg{position:relative;display:inline-block}
   .receiptPreview .itemImg img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
@@ -220,14 +220,6 @@
     .side-edge-tab { font-size: 18px; opacity: 1; }
     button:not(.icon):not(.mini):not(.del) { min-height: 42px; }
   }
-
-  body.english-ui{direction:ltr;font-family:Arial,Tahoma,sans-serif}
-  body.english-ui .side-drawer{right:auto;left:0;border-right:0;border-left:3px solid var(--pri);border-radius:0 14px 14px 0;transform:translateX(-100%)}
-  body.english-ui .side-drawer.open{transform:translateX(0)}
-  body.english-ui .side-edge-tab{right:auto;left:0}
-  body.english-ui .dateBtn::after{left:auto;right:10px}
-  body.english-ui input,body.english-ui textarea,body.english-ui select{direction:ltr;text-align:left}
-
 </style>
 </head><body>
 
@@ -243,7 +235,7 @@
     <div class="licSub" id="licSub">برای استفاده از برنامه، وارد شوید</div>
     <div id="licExpiredMsg" class="licenseExpired" style="display:none"></div>
     <button class="licenseBtn" id="licEntryBtn" type="button">🔑 ورود به برنامه</button>
-    <div style="margin-top:14px;font-size:11px;color:var(--mut);line-height:1.8">فعال‌سازی با فایل مجوز اختصاصی انجام می‌شود.</div>
+    <div style="margin-top:14px;font-size:11px;color:var(--mut);line-height:1.8">👑 کد مالک: <span class="codeBadge">MOHAMMAD-FAMILY-MASTER</span></div>
   </div>
 </div>
 
@@ -503,6 +495,23 @@
       <button class="del" id="logoutBtn" style="margin-top:8px;width:100%">🚪 خروج از حساب</button>
     </div>
 
+    <div class="card" id="buyerCodesCard" style="display:none">
+      <h3>🎫 مدیریت کدهای خریدار</h3>
+      <div class="hint" style="margin-bottom:10px">کدهای ساخته‌شده برای خریداران — دسترسی دائمی</div>
+      <div class="flexline" style="margin-bottom:8px">
+        <input id="newBuyerCodeNote" placeholder="نام و نام خانوادگی خریدار">
+        <button class="mini" id="addBuyerCodeBtn" type="button">➕ ساخت کد</button>
+      </div>
+      <div class="flexline" style="margin-bottom:12px">
+        <input id="customBuyerCode" placeholder="کد دلخواه" style="direction:ltr;text-align:left;font-family:monospace">
+        <button class="mini" id="addCustomBuyerCodeBtn" type="button">➕ افزودن</button>
+      </div>
+      <button class="manageBtn" id="toggleBuyerCodesBtn" type="button">📋 مشاهده لیست کدهای اعطایی</button>
+      <div id="buyerCodesListBox" style="display:none;margin-top:12px">
+        <div class="filterLabel">لیست کدهای اعطایی</div>
+        <div id="buyerCodesList"></div>
+      </div>
+    </div>
 
     <div class="card">
       <h3>☁️ همگام‌سازی ابری</h3>
@@ -616,8 +625,8 @@
 <div class="modal-bg" id="licenseModalBg">
   <div class="modal" style="max-width:340px">
     <h4>🔑 ورود به برنامه</h4>
-    <button id="licGuestBtn" style="margin-bottom:8px;background:linear-gradient(135deg,#1e9e5a,#157a44)">👤 مهمان — ۹۰ روز</button>
-    <button id="licOwnerBtn" style="background:linear-gradient(135deg,#c97a00,#a35c00)">🎫 فعال‌سازی با فایل مجوز</button>
+    <button id="licGuestBtn" style="margin-bottom:8px;background:linear-gradient(135deg,#1e9e5a,#157a44)">👤 مهمان — ۳۰ روز</button>
+    <button id="licOwnerBtn" style="background:linear-gradient(135deg,#c97a00,#a35c00)">👑 مالک / خریدار — دائمی</button>
     <div class="actions"><button class="sec" id="licCloseBtn">بستن</button></div>
   </div>
 </div>
@@ -628,7 +637,7 @@
     <div class="filterLabel">شماره موبایل</div>
     <input id="guestPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxxx" maxlength="11" style="direction:ltr;text-align:left;font-family:monospace">
     <div class="hint" id="guestErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
-    <div class="actions"><button class="sec" id="guestCancelBtn">انصراف</button><button id="guestOkBtn">فعال‌سازی ۹۰ روز</button></div>
+    <div class="actions"><button class="sec" id="guestCancelBtn">انصراف</button><button id="guestOkBtn">فعال‌سازی ۳۰ روز</button></div>
   </div>
 </div>
 
@@ -637,9 +646,8 @@
     <h4>👑 ورود مالک / خریدار</h4>
     <div class="filterLabel">شماره موبایل</div>
     <input id="ownerPhone" type="tel" inputmode="numeric" placeholder="09xxxxxxxxx" maxlength="11" style="direction:ltr;text-align:left;font-family:monospace">
-    <div class="filterLabel">فایل مجوز امضاشده</div>
-    <input id="ownerLicenseFile" type="file" accept="application/json,.json">
-    <div class="hint">فایل JSON مجوزی را که از صادرکننده دریافت کرده‌اید انتخاب کنید.</div>
+    <div class="filterLabel">کد فعال‌سازی</div>
+    <input id="ownerCode" type="text" placeholder="کد اختصاصی" autocomplete="off" style="direction:ltr;text-align:left;font-family:monospace">
     <div class="hint" id="ownerErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
     <div class="actions"><button class="sec" id="ownerCancelBtn">انصراف</button><button id="ownerOkBtn" style="background:linear-gradient(135deg,#c97a00,#a35c00)">فعال‌سازی دائمی</button></div>
   </div>
@@ -651,8 +659,8 @@
     <p class="mut" style="font-size:12px">برای انتقال، این اطلاعات را کپی و در دستگاه جدید وارد کنید:</p>
     <div class="filterLabel">شماره موبایل</div>
     <input id="transferPhone" readonly style="direction:ltr;text-align:left;font-family:monospace">
-    <div class="filterLabel">محتوای فایل مجوز برای انتقال</div>
-    <textarea id="transferCode" readonly style="direction:ltr;text-align:left;font-family:monospace;min-height:90px"></textarea>
+    <div class="filterLabel">کد فعال‌سازی</div>
+    <input id="transferCode" readonly style="direction:ltr;text-align:left;font-family:monospace">
     <div class="actions"><button class="sec" id="transferCloseBtn">بستن</button><button id="transferCopyBtn">📋 کپی همه</button></div>
   </div>
 </div>
@@ -1018,7 +1026,7 @@
   </div>
 </div>
 
-<div id="toast"></div><script src="backup-saver-bridge.js"></script><script>
+<div id="toast"></div><script>
 (function(){
 'use strict';
 
@@ -1407,50 +1415,29 @@ async function savePin(){
 }
 function removePin(){ if(!hasPin()) return; if(!safeConfirm('PIN حذف شود؟')) return; try{ localStorage.removeItem(PIN_KEY); localStorage.removeItem(PIN_FAIL_KEY); }catch(e){} updatePinStatus(); toast('PIN حذف شد'); }
 
-
-// ============ English UI localization (offline) ============
-const I18N_EN = {"✕ بستن":"✕ Close","✕ بستن لیست":"✕ Close List","🖨️ چاپ/PDF":"🖨️ Print/PDF","🪟 نمایش پنجره‌ای":"🪟 Window View","مدارک مهم خود را اینجا نگه دارید تا در هر زمان به آن‌ها دسترسی داشته باشید.":"Keep your important documents here for easy access at any time.","🗂️ مدیریت دسته‌ها":"🗂️ Category Management","یک فایل رمزنگاری‌شده شامل داده‌ها و مدارک. اگر حجم مدارک زیاد باشد، برنامه خودکار به چند بخش تقسیم می‌کند.":"An encrypted file containing data and documents. Large backups are automatically split into multiple parts.","| حد:":"| Limit:","➕ افزودن موجودی":"➕ Add Stock","⚙️ حد هشدار":"⚙️ Low-stock Alert","فایل(های) پشتیبان را انتخاب کنید و رمز آن‌ها را وارد کنید. اگر پشتیبان چندبخشی است، همه بخش‌ها را یک‌جا انتخاب کنید.":"Select the backup file(s) and enter the password. If the backup has multiple parts, select all parts together.","حساب خانواده":"Family Accounting","انصراف":"Cancel","بستن":"Close","ذخیره":"Save","ذخیره تغییرات":"Save Changes","انتخاب":"Select","تأیید":"Confirm","ثبت":"Save","حذف":"Delete","افزودن":"Add","ویرایش":"Edit","تاریخ":"Date","انتخاب تاریخ":"Select Date","نوع":"Type","طرف حساب":"Contact","جهت":"Direction","شماره موبایل":"Mobile Number","دریافتی":"Income","پرداختی":"Expense","دریافتی از":"Received From","پرداختی به":"Paid To","مقدار":"Amount","مبلغ":"Amount","مبلغ (تومان)":"Amount (Toman)","موضوع":"Subject","ساعت":"Time","متن":"Text","دسته":"Category","زیردسته":"Subcategory","هزینه":"Expense","درآمد":"Income","گزارش":"Reports","امروز":"Today","از":"From","تا":"To","از تاریخ":"Start Date","تا تاریخ":"End Date","اعمال":"Apply","حساب‌ها":"Accounts","ایجاد":"Create","نصب":"Install","نصب روی دستگاه":"Install on Device","تنظیمات":"Settings","درباره":"About","انبار":"Inventory","یادداشت":"Notes","ماشین حساب":"Calculator","بایگانی مدارک":"Document Archive","مدیریت اشخاص":"Contact Management","مدیریت دسته‌ها":"Manage Categories","افزودن کالا":"Add Item","افزودن کالای انبار":"Add Inventory Item","مدیریت انبار":"Inventory Management","نام کالا":"Item Name","واحد":"Unit","حد هشدار":"Low-stock Alert","حد هشدار (اختیاری)":"Low-stock Alert (Optional)","موجودی:":"Stock:","تاریخچه":"History","ورود/خروج":"Stock In/Out","کالا":"Item","نام فایل":"File Name","نام مدرک":"Document Name","صاحب مدرک":"Document Owner","مدرک":"Document","توضیح (اختیاری)":"Description (Optional)","فایل (عکس یا PDF)":"File (Image or PDF)","فایل مجوز امضاشده":"Signed License File","فعال‌سازی دائمی":"Permanent Activation","فعال‌سازی ۹۰ روز":"Activate for 90 Days","👤 مهمان — ۹۰ روز":"Guest — 90 Days","👤 ورود مهمان":"Guest Access","👑 ورود مالک / خریدار":"Owner / Buyer Activation","🔑 ورود به برنامه":"Sign In","🔒 ورود به برنامه":"Sign In","🎫 فعال‌سازی با فایل مجوز":"Activate with License File","📋 وضعیت لایسنس":"📋 License Status","📤 انتقال لایسنس به دستگاه دیگر":"Transfer License to Another Device","🚪 خروج از حساب":"Sign Out","📤 انتقال لایسنس":"Transfer License","برای انتقال، این اطلاعات را کپی و در دستگاه جدید وارد کنید:":"Copy this information and enter it on the new device:","محتوای فایل مجوز برای انتقال":"License File Content for Transfer","📋 کپی همه":"Copy All","👤 مدیریت اشخاص":"👤 Contact Management","✏️ ویرایش و حذف":"✏️ Edit and Delete","🗂️ باز کردن مدیریت":"🗂️ Open Management","🌐 زبان":"🌐 Language","فارسی":"Persian","English":"English","🎨 ظاهر برنامه":"🎨 Appearance","روز / شب":"Light / Dark","فونت":"Font","اندازه فونت":"Font Size","وزیرمتن":"Vazirmatn","سیستم":"System","💾 پشتیبان‌گیری خودکار":"💾 Automatic Backup","پشتیبان خودکار":"Automatic Backup","📁 انتخاب پوشه پشتیبان خودکار":"📁 Choose Automatic Backup Folder","بازیابی از آخرین پشتیبان محلی":"Restore from Latest Local Backup","🔐 پشتیبان کامل (با مدارک)":"🔐 Full Backup (Including Documents)","🔐 ساخت پشتیبان رمزنگاری‌شده":"🔐 Create Encrypted Backup","🔓 بازیابی از فایل پشتیبان":"🔓 Restore from Backup File","پشتیبان دستی (داده‌های اصلی)":"Manual Backup (Main Data)","⬇️ خروجی فایل JSON":"⬇️ Export JSON File","بازیابی از فایل JSON:":"Restore from JSON File:","پاک‌کردن کل داده‌ها":"Delete All Data","🔒 قفل (PIN)":"🔒 Lock (PIN)","تعیین / تغییر PIN":"Set / Change PIN","ذخیره یادداشت":"Save Note","💾 ذخیره یادداشت":"💾 Save Note","📝 افزودن یادداشت":"📝 Add Note","📋 لیست یادداشت‌ها":"📋 Notes List","📊 انتخاب گزارش":"📊 Select Report","📅 فیلتر بازه تاریخ":"📅 Date Range Filter","📁 بایگانی مدارک":"📁 Document Archive","➕ افزودن مدرک":"➕ Add Document","📋 نمایش تراکنش‌ها":"📋 Show Transactions","🚫 عدم نمایش":"🚫 Hide","📋 تراکنش‌های بازه":"📋 Transactions in Date Range","ثبت تراکنش":"Save Transaction","ثبت دریافتی / پرداختی / طرف حساب":"Record Income / Expense / Contact","تاریخ تراکنش":"Transaction Date","رسید (چند فایل، هر نوع فایل)":"Receipt (Multiple Files, Any File Type)","رسید (چند فایل)":"Receipt (Multiple Files)","📦 این خرید کالاست":"📦 This Purchase Is an Item","🎁 این کالا اهدایی است (بدون پرداخت)":"🎁 This Item Is a Gift (No Payment)","واحد (اختیاری)":"Unit (Optional)","📥 افزودن موجودی":"📥 Add Stock","➖ کاهش موجودی":"➖ Reduce Stock","🖨️ چاپ لیست خرید":"🖨️ Print Shopping List","📋 لیست کالاها":"📋 Item List","📉 گزارش هزینه":"📉 Expense Report","📈 گزارش درآمد":"📈 Income Report","👥 گزارش طرف‌ها":"👥 Contact Report","💵 گردش حساب":"💵 Account Statement","📋 منو":"📋 Menu","⚙️ تنظیمات":"⚙️ Settings","🧮 ماشین حساب":"🧮 Calculator","ℹ️ درباره":"ℹ️ About","🏠 بازگشت":"🏠 Back","🏠 بازگشت به تراکنش":"🏠 Back to Transaction","📋 تراکنش‌های طرف":"📋 Contact Transactions","✏️ تغییر نام":"✏️ Rename","🗑️ حذف طرف":"🗑️ Delete Contact","📊 گزارش دسته":"📊 Category Report","✏️ تغییر نام دسته":"✏️ Rename Category","🗑️ حذف دسته":"🗑️ Delete Category","🗂️ مدیریت دسته‌بندی مدارک":"🗂️ Document Category Management","📁 دسته‌ها":"📁 Categories","👤 صاحبان مدارک":"👤 Document Owners","🏷️ زیردسته‌های مدارک":"🏷️ Document Subcategories","📤 اشتراک":"📤 Share","🖨️ پرینت":"🖨️ Print","🗑️ حذف":"🗑️ Delete","🔐 پشتیبان کامل":"🔐 Full Backup","رمز (حداقل ۶ کاراکتر)":"Password (At least 6 characters)","تکرار رمز":"Confirm Password","ساخت فایل":"Create File","🔓 بازیابی از پشتیبان":"🔓 Restore from Backup","فایل(های) پشتیبان":"Backup File(s)","رمز فایل":"Backup Password","بازیابی":"Restore","📦 انتخاب کالا از انبار":"📦 Select Item from Inventory","📎 افزودن مدرک":"📎 Attach Document","نام شخص":"Contact Name","افزودن طرف حساب":"Add Contact","نام حساب جدید":"New Account Name","برای استفاده از برنامه، وارد شوید":"Sign in to use the application","فعال‌سازی با فایل مجوز اختصاصی انجام می‌شود.":"Activation requires a dedicated license file.","متصل نیست":"Not Connected","وضعیت:":"Status:","همه تراکنش‌ها":"All Transactions","حساب فعال":"Active Account","حساب کل":"Total Account","موجودی نقدی":"Cash Balance","طلب از دیگران":"Receivables","بدهی به دیگران":"Payables","دریافت عادی":"Regular Income","پرداخت عادی":"Regular Expense","خروج":"Exit","ذخیره متن":"Save Text","متنی که در پنجره درباره نمایش داده می‌شود":"Text displayed in the About window","نسخه ۵.۰":"Version 5.1.5","فایل JSON مجوزی را که از صادرکننده دریافت کرده‌اید انتخاب کنید.":"Select the license JSON file provided by the issuer.","فایل انتخاب کنید (مثلاً در پوشه Google Drive یا Dropbox). هر تغییر خودکار در آن ذخیره می‌شود.":"Choose a file (for example, in Google Drive or Dropbox). Changes are saved automatically.","یک رمز قوی انتخاب کنید. اگر فراموش شود، بازیابی ممکن نیست.":"Choose a strong password. If you forget it, recovery is impossible.","قبل از خروج، پشتیبان تهیه می‌کنید؟":"Would you like to create a backup before exiting?","بله":"Yes","خیر":"No","نام کالا به‌طور خودکار از زیردسته انتخاب‌شده گرفته می‌شود.":"The item name is automatically taken from the selected subcategory.","📋 پیامک":"📋 SMS","انتخاب کالا":"Select Item","افزودن موجودی":"Add Stock","کاهش موجودی":"Reduce Stock","طرف":"Contact","در بازه":"In Range","📲 برنامه را روی گوشی نصب کنید تا آفلاین کار کند و راحت‌تر باز شود.":"📲 Install the app on your phone for faster offline access.","برای اجرای آفلاین و سریع‌تر، برنامه را نصب کنید.":"Install the app for faster offline use.","🔗 اتصال به فایل همگام‌سازی":"🔗 Connect Sync File","🔌 قطع اتصال":"🔌 Disconnect","☁️ همگام‌سازی ابری":"☁️ Cloud Sync","ℹ️ متن «درباره»":"ℹ️ About Text","💾 ذخیره متن":"💾 Save Text","📲 نصب برنامه":"📲 Install App","🏠 حساب خانواده":"🏠 Family Accounting","هنوز تاریخ انتخاب نشده":"No date selected yet","📋 بازه":"📋 Range","🗂️ دسته‌ها":"🗂️ Categories","➕ ورود":"➕ Stock In","➖ خروج":"➖ Stock Out","✏️ ویرایش کالا":"✏️ Edit Item","📋 سوابق کالا":"📋 Item History","💾 ذخیره پشتیبان":"💾 Save Backup","📦 افزودن موجودی":"📦 Add Stock","📋 مشاهده لیست کدهای اعطایی":"📋 View Issued License List","✕ بستن لیست کدهای اعطایی":"✕ Close Issued License List","رمز":"Password","عدد":"Number","توضیح":"Description","توضیحات":"Details","تکرار":"Confirm","🔍 جستجو":"🔍 Search","جست‌وجو...":"Search...","جستجو...":"Search...","PIN جدید":"New PIN","شماره سند":"Document Number","دسته جدید":"New Category","زیردسته جدید":"New Subcategory","موضوع یادداشت":"Note Subject","توضیح کوتاه...":"Short Description...","صاحب مدرک جدید":"New Document Owner","متن یادداشت...":"Note Text...","مثلاً: شناسنامه":"e.g. Identity Card","واحد (مثلاً کیلوگرم)":"Unit (e.g. kg)","شماره کارت (اختیاری)":"Card Number (Optional)","🔍 جستجو (نام، توضیح، صاحب)":"🔍 Search (Name, Description, Owner)","مالک همیشگی":"Permanent Owner","خریدار":"Buyer","شناسه مجوز:":"License ID:","دریافت از طرف":"Received From Contact","پرداخت به طرف":"Paid To Contact","باز کردن":"Open","اصلاح سند":"Edit Document","کم":"Low","منقضی":"Expired","مهمان":"Guest","اعتبار تمام شد":"Trial Expired","تراکنشی نیست":"No transactions found","کالایی نیست":"No items found","دسته‌ای نیست":"No categories found","یادداشتی نیست":"No notes found","هنوز مدرکی اضافه نکرده‌اید":"No documents have been added yet","مدرکی با این مشخصات پیدا نشد":"No documents match these filters","هنوز کدی ساخته نشده":"No license has been issued yet","بدون نام":"Unnamed","بدون موضوع":"Untitled","بدون دسته":"Uncategorized","همه صاحبان":"All Owners","همه دسته‌ها":"All Categories","همه زیردسته‌ها":"All Subcategories","— بدون دسته —":"— No Category —","— بدون زیردسته —":"— No Subcategory —","— بدون صاحب —":"— No Owner —","اسناد":"Documents","رسیدها":"Receipts","رسیدهای این تراکنش:":"Receipts for this transaction:","این نوع فایل قابل پرینت مستقیم نیست.":"This file type cannot be printed directly.","پاپ‌آپ را آزاد کنید":"Please allow pop-ups","کالا یافت نشد":"Item not found","نام طرف حساب جدید:":"New contact name:","نام دسته جدید:":"New category name:","نام زیردسته جدید:":"New subcategory name:","نام صاحب مدرک جدید:":"New document owner name:","نام دسته:":"Category name:","نام زیردسته:":"Subcategory name:","توضیح:":"Description:","حذف شود؟":"Delete?","از حساب خارج می‌شوید؟":"Do you want to sign out?","PIN حذف شود؟":"Remove PIN?","PIN ذخیره شد":"PIN saved","خطا در ذخیره":"Save failed","PIN باید ۴ رقم باشد":"PIN must contain 4 digits","تکرار مطابقت ندارد":"Confirmation does not match","شماره موبایل معتبر نیست":"Invalid mobile number","فایل مجوز را انتخاب کنید":"Please select a license file","فایل مجوز معتبر نیست یا برای این برنامه صادر نشده است":"The license file is invalid or was not issued for this app","این مجوز برای شماره موبایل واردشده صادر نشده است":"This license was not issued for the entered mobile number","خواندن فایل مجوز ممکن نشد":"Could not read the license file","انتقال فقط برای مجوز امضاشده امکان‌پذیر است":"Only signed licenses can be transferred","لایسنس فعال نیست":"No active license","دسترسی دائمی":"Permanent access","اعتبار ۹۰ روزه شما به پایان رسیده":"Your 90-day trial has expired","برای ادامه، مجدداً وارد شوید":"Sign in again to continue","مجوز خریدار باید معتبر باشد":"The buyer license must be valid","به‌روزرسانی انجام شده":"The app has been updated","لطفاً مجدداً وارد شوید":"Please sign in again","حساب:":"Account:","مبلغ:":"Amount:","تعداد":"Count","طلب":"Receivable","بدهی":"Payable","خالص":"Net","جمع:":"Total:","دریافت:":"Income:","پرداخت:":"Expense:","تاریخ چاپ:":"Print Date:","تعداد اقلام":"Number of Items","نیاز به خرید:":"Need to Purchase:","حد:":"Limit:","در حال خواندن فایل":"Reading file","فایل‌ها ناقص هستند":"Backup files are incomplete","بخش":"Part","از بخش":"of","فایل پشتیبان ساخته شد":"Backup created","همه را با هم نگه دارید":"Keep all parts together","رمز فایل اشتباه است یا فایل خراب است":"The password is incorrect or the file is corrupted","بازیابی کامل":"Restore completed","مدرک موفق":"documents restored","نامشخص":"Unknown","حجم:":"Size:","کیلوبایت":"KB","کد حذف شد":"License code deleted","کد ساخته شد":"License code created","کد را وارد کنید":"Enter the code"};
-let __langObserver = null;
-function translateTextNode(node){ if(!node || node.nodeType!==3) return; const raw=node.nodeValue; const key=raw.trim(); if(!key) return; let translated=I18N_EN[key]; if(!translated){ let m; if((m=key.match(/^([۰-۹0-9,٬]+)\s*کالا در انبار$/))) translated=m[1]+' items in inventory'; else if((m=key.match(/^باقی:\s*([۰-۹0-9,٬]+)\s*روز$/))) translated='Remaining: '+m[1]+' days'; else if((m=key.match(/^حساب:\s*(.+)$/))) translated='Account: '+m[1]; else if((m=key.match(/^بخش\s*(.+)\s*از\s*(.+)$/))) translated='Part '+m[1]+' of '+m[2]; else if((m=key.match(/^در حال خواندن فایل\s*(.+)$/))) translated='Reading file '+m[1]; else if((m=key.match(/^([۰-۹0-9,٬]+) تراکنش · دریافت: (.+) · پرداخت: (.+) · خالص: (.+)$/))) translated=m[1]+' transactions · Income: '+m[2]+' · Expense: '+m[3]+' · Net: '+m[4]; } if(translated) node.nodeValue=raw.replace(key,translated); }
-function translateElement(el){ if(!el || el.nodeType!==1) return; el.childNodes.forEach(n=>{ if(n.nodeType===3) translateTextNode(n); else if(n.nodeType===1) translateElement(n); }); ['placeholder','title','aria-label','value','alt'].forEach(a=>{const v=el.getAttribute(a); if(v && I18N_EN[v]) el.setAttribute(a,I18N_EN[v]);}); if(el.tagName==='OPTION' && I18N_EN[el.textContent.trim()]) el.textContent=I18N_EN[el.textContent.trim()]; }
-function applyLanguage(lang){ const english=lang==='en'; if(!window.__faPrompt){window.__faPrompt=window.prompt.bind(window);window.__faConfirm=window.confirm.bind(window);} window.prompt=english?((msg,def)=>window.__faPrompt(I18N_EN[msg]||msg,def)):window.__faPrompt; window.confirm=english?((msg)=>window.__faConfirm(I18N_EN[msg]||msg)):window.__faConfirm; document.documentElement.lang=english?'en':'fa'; document.documentElement.dir=english?'ltr':'rtl'; document.body.dir=english?'ltr':'rtl'; document.body.classList.toggle('english-ui',english); if(english) translateElement(document.body); if(__langObserver) __langObserver.disconnect(); if(english){ __langObserver=new MutationObserver(records=>records.forEach(r=>{ if(r.type==='characterData') translateTextNode(r.target); else r.addedNodes.forEach(n=>{if(n.nodeType===3) translateTextNode(n); else if(n.nodeType===1) translateElement(n);}); })); __langObserver.observe(document.body,{subtree:true,childList:true,characterData:true}); } try{localStorage.setItem('familyAccLanguage',lang);}catch(e){} }
-
 // ============ لایسنس ============
 const LICENSE_KEY = 'familyAccLicense';
+const OWNER_MASTER_CODE = 'MOHAMMAD-FAMILY-MASTER';
 const APP_VERSION = 11;
-const GUEST_DAYS = 90;
-const LICENSE_PUBLIC_KEY = {kty:"EC",crv:"P-256",x:"5Ul0CQIJdBWovBf-0mpY0UOilyMvbgDxh0bfTgtWqdI",y:"j0RFM2NFHiYoSnrutk92e61ITHJ7WuTX7dtfMpBY8js",ext:true};
+const GUEST_DAYS = 30;
 function getLicense(){ try{ return JSON.parse(localStorage.getItem(LICENSE_KEY)||'null'); }catch(e){ return null; } }
 function saveLicense(l){ try{ localStorage.setItem(LICENSE_KEY, JSON.stringify(l)); }catch(e){} }
 function removeLicense(){ try{ localStorage.removeItem(LICENSE_KEY); }catch(e){} }
-async function verifySignedLicense(doc){
-  try{
-    if(!doc || !doc.payload || typeof doc.signature !== 'string') return null;
-    const payload = doc.payload;
-    if(payload.app !== 'hesab-family' || payload.v !== 1 || !['owner','buyer'].includes(payload.type)) return null;
-    if(!/^09\d{9}$/.test(normPhone(payload.phone||''))) return null;
-    const canonical = JSON.stringify({app:payload.app,v:payload.v,type:payload.type,phone:payload.phone,issuedAt:payload.issuedAt,expiresAt:payload.expiresAt,licenseId:payload.licenseId});
-    const key = await crypto.subtle.importKey('jwk', LICENSE_PUBLIC_KEY, {name:'ECDSA',namedCurve:'P-256'}, false, ['verify']);
-    const sig = Uint8Array.from(atob(doc.signature), c => c.charCodeAt(0));
-    const data = new TextEncoder().encode(canonical);
-    const ok = await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, key, sig, data);
-    if(!ok) return null;
-    if(payload.expiresAt && Date.now() > Number(payload.expiresAt)) return null;
-    return {type:payload.type,phone:payload.phone,licenseId:payload.licenseId,issuedAt:payload.issuedAt,expiresAt:payload.expiresAt||0,v:APP_VERSION,signature:doc.signature,payload};
-  }catch(e){ console.warn('license verification failed',e); return null; }
-}
-async function isLicenseValid(){
-  let l = getLicense(); if(!l || l.v !== APP_VERSION) return false;
-  if(l.type === 'guest') return !!l.expiresAt && Date.now() < l.expiresAt;
-  if(l.type === 'owner' || l.type === 'buyer') return !!(l.payload && await verifySignedLicense({payload:l.payload,signature:l.signature}));
+function findBuyerCode(c){ c = normCode(c); if(!c) return null; return (DB.data.buyerCodes||[]).find(b => normCode(b.code) === c) || null; }
+function isLicenseValid(){
+  let l = getLicense(); if(!l) return false;
+  if(l.v !== APP_VERSION) return false;
+  if(l.type === 'owner') return true;
+  if(l.type === 'buyer'){ if(l.code && !findBuyerCode(l.code)) return false; return true; }
+  if(l.type === 'guest'){ if(!l.expiresAt) return false; return Date.now() < l.expiresAt; }
   return false;
 }
 function showLicenseScreen(){
   let scr = $('licenseScreen'); if(scr) scr.classList.add('show');
   let l = getLicense(), expMsg = $('licExpiredMsg'), sub = $('licSub');
-  if(l && l.type === 'guest' && l.v === APP_VERSION){ if(expMsg){ expMsg.style.display='block'; expMsg.textContent='⚠️ اعتبار ۹۰ روزه شما به پایان رسیده'; } if(sub) sub.textContent = 'برای ادامه، مجدداً وارد شوید'; }
+  if(l && l.type === 'guest' && l.v === APP_VERSION){ if(expMsg){ expMsg.style.display='block'; expMsg.textContent='⚠️ اعتبار ۳۰ روزه شما به پایان رسیده'; } if(sub) sub.textContent = 'برای ادامه، مجدداً وارد شوید'; }
   else if(l && l.v !== APP_VERSION){ if(expMsg){ expMsg.style.display='block'; expMsg.textContent='🔄 نسخه جدید — لطفاً مجدداً وارد شوید'; } if(sub) sub.textContent = 'به‌روزرسانی انجام شده'; }
-  else if(l && l.type === 'buyer'){ if(expMsg){ expMsg.style.display='block'; expMsg.textContent='⚠️ فایل مجوز معتبر نیست؛ فایل اصلی را دوباره وارد کنید'; } if(sub) sub.textContent = 'مجوز خریدار باید معتبر باشد'; }
+  else if(l && l.type === 'buyer'){ if(expMsg){ expMsg.style.display='block'; expMsg.textContent='⚠️ کد خریدار حذف شده است'; } if(sub) sub.textContent = 'با مالک تماس بگیرید'; }
   else { if(expMsg) expMsg.style.display='none'; if(sub) sub.textContent = 'برای استفاده، وارد شوید'; }
 }
 function hideLicenseScreen(){ let s=$('licenseScreen'); if(s) s.classList.remove('show'); }
@@ -1463,21 +1450,26 @@ function activateGuest(phoneRaw){
   saveLicense({type:'guest', phone, activatedAt:now, expiresAt:now + GUEST_DAYS*86400000, v:APP_VERSION});
   return true;
 }
-async function activateOwnerOrBuyer(phoneRaw, file){
+function activateOwnerOrBuyer(phoneRaw, codeRaw){
   let err = $('ownerErr'); if(err) err.textContent = '';
   let phone = normPhone(phoneRaw);
   if(!/^09\d{9}$/.test(phone)){ if(err) err.textContent = 'شماره موبایل معتبر نیست'; return {ok:false}; }
-  if(!file){ if(err) err.textContent = 'فایل مجوز را انتخاب کنید'; return {ok:false}; }
-  try{
-    const doc = JSON.parse(await file.text());
-    const lic = await verifySignedLicense(doc);
-    if(!lic){ if(err) err.textContent = 'فایل مجوز معتبر نیست یا برای این برنامه صادر نشده است'; return {ok:false}; }
-    if(normPhone(lic.phone) !== phone){ if(err) err.textContent = 'این مجوز برای شماره موبایل واردشده صادر نشده است'; return {ok:false}; }
-    saveLicense(lic); return {ok:true,type:lic.type};
-  }catch(e){ if(err) err.textContent = 'خواندن فایل مجوز ممکن نشد'; return {ok:false}; }
+  let cu = normCode(codeRaw);
+  if(!cu){ if(err) err.textContent = 'کد را وارد کنید'; return {ok:false}; }
+  let licType = null;
+  if(cu === normCode(OWNER_MASTER_CODE)) licType = 'owner';
+  else if(findBuyerCode(cu)) licType = 'buyer';
+  else { if(err) err.textContent = 'کد صحیح نیست'; return {ok:false}; }
+  saveLicense({type:licType, phone, code:cu, activatedAt:Date.now(), expiresAt:0, v:APP_VERSION});
+  return {ok:true, type:licType};
 }
-function addBuyerCode(code, note){ return {ok:false,msg:'صدور مجوز باید با ابزار آفلاین و امضای مالک انجام شود'}; }
-
+function addBuyerCode(code, note){
+  let c = normCode(code); if(!c) return {ok:false, msg:'کد خالی'};
+  if(c === normCode(OWNER_MASTER_CODE)) return {ok:false, msg:'کد مالک'};
+  if(findBuyerCode(c)) return {ok:false, msg:'تکراری'};
+  DB.data.buyerCodes.push({code:c, note:(note||'').trim(), createdAt: todayJ()});
+  DB.save(); return {ok:true, code:c};
+}
 function removeBuyerCode(code){
   let c = normCode(code);
   DB.data.buyerCodes = (DB.data.buyerCodes||[]).filter(b => normCode(b.code) !== c);
@@ -1494,7 +1486,7 @@ function renderLicenseStatus(){
     let l = getLicense();
     if(!l){ el.innerHTML = '<div class="mut" style="text-align:center;padding:10px">لایسنس فعال نیست</div>'; }
     else if(l.type === 'owner'){ el.innerHTML = `<div style="text-align:center;padding:6px 0"><div style="font-size:36px">👑</div><div style="font-weight:bold;color:var(--warn);margin:6px 0">مالک همیشگی</div><div class="mut">${faNum(l.phone)}</div><div class="mut">دسترسی دائمی</div></div>`; }
-    else if(l.type === 'buyer'){ el.innerHTML = `<div style="text-align:center;padding:6px 0"><div style="font-size:36px">🎫</div><div style="font-weight:bold;color:var(--pri);margin:6px 0">خریدار</div><div class="mut">${faNum(l.phone)}</div><div class="mut">شناسه مجوز: <span class="codeBadge">${l.licenseId||'—'}</span></div><div class="mut">دسترسی دائمی</div></div>`; }
+    else if(l.type === 'buyer'){ el.innerHTML = `<div style="text-align:center;padding:6px 0"><div style="font-size:36px">🎫</div><div style="font-weight:bold;color:var(--pri);margin:6px 0">خریدار</div><div class="mut">${faNum(l.phone)}</div><div class="mut">کد: <span class="codeBadge">${l.code||'—'}</span></div><div class="mut">دسترسی دائمی</div></div>`; }
     else if(l.type === 'guest'){ let days = Math.max(0, Math.ceil((l.expiresAt - Date.now()) / 86400000)); let exp = days <= 0; el.innerHTML = `<div style="text-align:center;padding:6px 0"><div style="font-size:36px">👤</div><div style="font-weight:bold;color:${exp?'var(--bad)':'var(--ok)'};margin:6px 0">${exp?'منقضی':'مهمان'}</div><div class="mut">${faNum(l.phone)}</div><div class="mut">${exp?'اعتبار تمام شد':'باقی: '+faNum(days)+' روز'}</div></div>`; }
   }
   updateBuyerCodesVisibility();
@@ -1509,8 +1501,9 @@ function renderBuyerCodesList(){
   el.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => { let code = btn.getAttribute('data-del'); if(!safeConfirm('حذف کد «'+code+'»؟')) return; removeBuyerCode(code); renderBuyerCodesList(); toast('کد حذف شد'); }));
 }
 function updateBuyerCodesVisibility(){
-  let bc = $('buyerCodesCard'); if(bc) bc.style.display = 'none';
-  let ac = $('aboutTextCard'); if(ac) ac.style.display = !!(getLicense() && getLicense().type === 'owner') ? 'block' : 'none';
+  let l = getLicense(); let isOwner = !!(l && l.type === 'owner');
+  let bc = $('buyerCodesCard'); if(bc){ if(isOwner){ bc.style.display = 'block'; renderBuyerCodesList(); } else bc.style.display = 'none'; }
+  let ac = $('aboutTextCard'); if(ac) ac.style.display = isOwner ? 'block' : 'none';
 }
 function copyText(text){
   return new Promise(res => {
@@ -2067,6 +2060,7 @@ function renderNotes(){
   list.sort((a,b) => ((b.date||'') + ' ' + (b.time||'')).localeCompare((a.date||'') + ' ' + (a.time||'')));
   if(!list.length){ el.innerHTML = '<div class="mut" style="text-align:center;padding:12px">یادداشتی نیست</div>'; return; }
   el.innerHTML = list.map(n => `<div class="noteCard"><div class="noteHead"><div style="flex:1;min-width:0"><div class="noteSubject">${esc(n.subject)||'بدون موضوع'}</div><div class="noteMeta">📅 ${esc(n.date)} · 🕐 ${esc(n.time||'—')}</div></div><div class="noteActions"><button class="sec mini" data-nedit="${n.id}">✏️</button><button class="del" data-ndel="${n.id}">✕</button></div></div>${n.body ? `<div class="noteBody">${esc(n.body)}</div>` : ''}</div>`).join('');
+  el.querySelectorAll('.noteCard').forEach(card => card.addEventListener('click', () => openReminderNote(card.querySelector('[data-nedit]')?.getAttribute('data-nedit'))));
   el.querySelectorAll('[data-nedit]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); editNote(b.getAttribute('data-nedit')); }));
   el.querySelectorAll('[data-ndel]').forEach(b => b.addEventListener('click', async e => { e.stopPropagation(); if(!safeConfirm('حذف یادداشت؟')) return; let id=b.getAttribute('data-ndel'); DB.data.notes = DB.data.notes.filter(n => String(n.id) !== id); if(String($('addNoteBtn').dataset.editing||'')===id){ delete $('addNoteBtn').dataset.editing; $('addNoteBtn').textContent='💾 ذخیره یادداشت'; $('noteSubject').value=''; $('noteBody').value=''; setDateBtn('noteDateBtn',todayJ()); } await DB.save(); renderNotes(); toast('یادداشت حذف شد'); }));
 }
@@ -2352,7 +2346,6 @@ function renderCatMgmtList(){
 async function addCatFromMgmt(){
   let t = $('catMgmtType').value, name = $('catMgmtNewName').value.trim();
   if(!name) return;
-  if(!DB.data.cats) DB.data.cats = {in:[],out:[]}; if(!DB.data.cats[t]) DB.data.cats[t] = [];
   if(DB.data.cats[t].includes(name)){ toast('وجود دارد'); return; }
   DB.data.cats[t].push(name);
   if(!DB.data.subcats[t]) DB.data.subcats[t] = {};
@@ -2436,19 +2429,7 @@ function scheduleNoteReminderCheck(){
   }, 15000);
 }
 
-async function editNote(id){
-  let n = DB.data.notes.find(x => String(x.id) === String(id)); if(!n) return;
-  let subject = prompt('موضوع یادداشت:', n.subject||''); if(subject === null) return;
-  let body = prompt('متن یادداشت:', n.body||''); if(body === null) return;
-  let date = prompt('تاریخ شمسی (سال/ماه/روز):', n.date||todayJ()); if(date === null) return;
-  let time = prompt('ساعت (مثلاً 12:00):', n.time||'12:00'); if(time === null) return;
-  subject = subject.trim(); body = body.trim(); date = date.trim(); time = time.trim() || '12:00';
-  if(!subject && !body){ toast('موضوع یا متن یادداشت لازم است'); return; }
-  if(!isValidJ(date)){ toast('تاریخ واردشده معتبر نیست'); return; }
-  if(!/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)){ toast('ساعت را به شکل 12:00 وارد کنید'); return; }
-  n.subject = subject; n.body = body; n.date = date; n.time = time; n.updatedAt = Date.now(); delete n.remindedAt;
-  await DB.save(); renderNotes(); scheduleNoteReminderCheck(); toast('همین یادداشت اصلاح شد');
-}
+function editNote(id){ let n = DB.data.notes.find(x => String(x.id) === id); if(!n) return; $('noteSubject').value = n.subject||''; $('noteBody').value = n.body||''; setDateBtn('noteDateBtn', n.date||todayJ()); $('noteTime').value = n.time||'12:00'; $('addNoteBtn').dataset.editing = id; $('addNoteBtn').textContent = '💾 ذخیره تغییرات'; $('noteSubject').focus(); }
 
 // ============ گزارش تفصیلی دسته ============
 let catDetailCtx = null, partyDetailId = null;
@@ -2790,11 +2771,6 @@ function printLowStock(){
       th{background:#e8f0fe;color:#1a4a9e;font-weight:bold}
       tr:hover{background:#f8faff}
       .footer{margin-top:24px;text-align:center;font-size:11px;color:#999;border-top:1px dashed #ddd;padding-top:12px}
-      .print-actions{display:flex;justify-content:center;gap:12px;margin:22px 0}
-      .print-actions button{padding:10px 24px;border:0;border-radius:7px;cursor:pointer;font:inherit}
-      .print-now{background:#2d6cdf;color:#fff}
-      .print-cancel{background:#e9edf3;color:#333}
-      @media print{.print-actions{display:none!important}body{padding:8mm}}
     </style></head><body>
     <div class="header">
       <div class="logo">🛒</div>
@@ -2819,15 +2795,10 @@ function printLowStock(){
       <tbody>${rowsHtml}</tbody>
     </table>
     <div class="footer">حساب خانواده · ${todayJ()}</div>
-    <div class="print-actions">
-      <button type="button" class="print-now" onclick="window.print()">🖨️ چاپ / ذخیره PDF</button>
-      <button type="button" class="print-cancel" onclick="window.close()">✕ لغو و بازگشت به برنامه</button>
-    </div>
-    <p class="print-actions" style="font-size:12px;color:#666">برای چاپ، دکمه «چاپ / ذخیره PDF» را بزنید. برای انصراف، «لغو و بازگشت به برنامه» را انتخاب کنید.</p>
+    <div style="text-align:center;margin:18px 0"><button onclick="window.print()" style="padding:10px 22px">🖨️ چاپ / ذخیره PDF</button><p style="color:#666;font-size:12px">برای چاپ، دکمه بالا یا Ctrl+P را بزنید.</p></div>
     </body></html>`;
-  let w = window.open('', 'hesabShoppingPrint', 'popup=yes,width=980,height=720,resizable=yes,scrollbars=yes');
-  if(!w){ toast('پنجره چاپ باز نشد؛ اجازه بازشدن پنجره‌های بازشو را فعال کنید'); return; }
-  try { w.focus(); } catch(e) {}
+  let w = window.open('', '_blank');
+  if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
   w.document.write(html);
   w.document.close();
 }
@@ -2988,74 +2959,48 @@ function openSaveBackupDialog(withExit){
   $('saveBackupBg').classList.add('show');
 }
 
-function callAndroidBackupPlugin(method, options){
-  const cap = window.Capacitor;
-  const plugin = window.BackupSaver || (cap && cap.Plugins && cap.Plugins.BackupSaver);
-  if(!cap || !plugin || typeof plugin[method] !== 'function'){
-    throw new Error('افزونه بومی ذخیره و خروج ثبت نشده است؛ APK باید دوباره ساخته شود');
-  }
-  return plugin[method](options || {});
-}
-
-function isAndroidCapacitor(){
-  const cap = window.Capacitor;
-  if(!cap) return false;
-  try{ if(typeof cap.getPlatform === 'function') return cap.getPlatform() === 'android'; }catch(e){}
-  return !!(cap.Plugins || typeof cap.nativePromise === 'function');
-}
-
-async function doExit(){
+function doExit(){
   try{ document.querySelectorAll('.modal-bg.show, .confirm-bg.show').forEach(el => el.classList.remove('show')); }catch(e){}
-  try{
-    if(window.desktopBridge && window.desktopBridge.quitApp){ await window.desktopBridge.quitApp(); return; }
-    if(isAndroidCapacitor()){ await callAndroidBackupPlugin('exitApp', {}); return; }
-  }catch(e){ toast('⚠️ خروج انجام نشد: ' + (e.message || 'خطای نامشخص')); return; }
-  toast('برای خروج، برنامه را از فهرست برنامه‌های گوشی ببندید.');
-}
-
-async function saveBackupBlob(blob, name, mimeType){
-  if(window.desktopBridge && window.desktopBridge.saveFile){
-    const r = await window.desktopBridge.saveFile({name, mimeType, dataBase64: await blobToBase64(blob)});
-    return !!(r && r.saved);
-  }
-  if(isAndroidCapacitor()){
-    const r = await callAndroidBackupPlugin('saveFile', {name, mimeType, dataBase64: await blobToBase64(blob)});
-    return !!(r && r.saved && Number(r.bytesWritten) > 0);
-  }
-  if(window.showSaveFilePicker){
-    const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'فایل پشتیبان',accept:{[mimeType]:[name.toLowerCase().endsWith('.json')?'.json':'.hesab']}}]});
-    const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
-  }
-  // A browser download cannot confirm that the user actually saved the file.
-  // Do not close the app after merely triggering an unverified download.
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  return false;
+  try{ window.open('', '_self', ''); window.close(); }catch(e){}
+  try{ window.close(); }catch(e){}
+  document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#555;text-align:center;padding:20px;font-family:inherit;font-size:15px">از برنامه خارج شدید.<br><span style="font-size:12px;color:#999;margin-top:8px">برای ورود مجدد، صفحه را رفرش کنید.</span></div>';
 }
 
 async function doSaveBackup(){
   let name = $('backupName').value.trim() || 'family-backup';
   if(!name.toLowerCase().endsWith('.json')) name += '.json';
-  const blob = new Blob([JSON.stringify(DB.data, null, 2)], {type:'application/json'});
-  const we = afterBackupExit;
-  $('bkOkBtn').disabled = true;
-  try{
-    const saved = await saveBackupBlob(blob, name, 'application/json');
-    if(saved){
-      $('saveBackupBg').classList.remove('show');
-      afterBackupExit = false;
-      toast('✅ فایل پشتیبان ذخیره شد');
-      if(we) await doExit();
-    } else {
-      // Keep the dialog open so the user can retry; never exit on an unconfirmed save.
-      afterBackupExit = we;
-      toast('⚠️ ذخیره تأیید نشد؛ برنامه باز می‌ماند. محل ذخیره را دوباره انتخاب کنید.');
-    }
-  }catch(e){
-    if(e && e.name === 'AbortError') toast('⚠️ ذخیره لغو شد؛ برنامه باز می‌ماند.');
-    else toast('❌ ذخیره پشتیبان ناموفق بود؛ برنامه باز می‌ماند. ' + (e.message || ''));
-  }finally{ $('bkOkBtn').disabled = false; }
+  let data = JSON.stringify(DB.data, null, 2);
+  let blob = new Blob([data], {type:'application/json'});
+  let we = afterBackupExit;
+  $('saveBackupBg').classList.remove('show');
+  afterBackupExit = false;
+  let saved = false, cancelled = false;
+  if(window.showSaveFilePicker){
+    try{
+      let h = await window.showSaveFilePicker({
+        suggestedName: name,
+        types:[{description:'JSON', accept:{'application/json':['.json']}}]
+      });
+      let w = await h.createWritable();
+      await w.write(blob);
+      await w.close();
+      saved = true;
+    } catch(e){ if(e && e.name === 'AbortError'){ cancelled = true; } }
+  }
+  if(!saved && !cancelled){
+    try{
+      let a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+      saved = true;
+    } catch(e){}
+  }
+  if(we){ doExit(); return; }
+  if(saved) toast('✅ ذخیره شد');
+  else if(cancelled) toast('⚠️ ذخیره لغو شد');
 }
 
 async function refreshAllAfterRestore(){
@@ -3658,8 +3603,31 @@ async function encBackupDo(){
         ? `${partId}.hesab`
         : `${partId}-part${pi+1}.hesab`;
       fileNames.push(fileName);
-      const saved = await saveBackupBlob(blob, fileName, 'application/octet-stream');
-      if(!saved) throw new Error('ذخیره فایل تأیید نشد؛ برنامه فایل را به‌عنوان ذخیره‌شده ثبت نمی‌کند.');
+      let saved = false;
+      if(window.showSaveFilePicker) {
+        try {
+          const h = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{description: 'فایل پشتیبان رمزنگاری‌شده', accept: {'application/octet-stream': ['.hesab']}}]
+          });
+          const w = await h.createWritable();
+          await w.write(blob);
+          await w.close();
+          saved = true;
+        } catch(e) {
+          if(e.name === 'AbortError') { $('encBackupErr').textContent = 'ذخیره لغو شد'; return; }
+          console.error(e);
+        }
+      }
+      if(!saved) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 150);
+        saved = true;
+      }
       if(parts.length > 1) await new Promise(r => setTimeout(r, 300));
     }
     $('encBackupBg').classList.remove('show');
@@ -3841,17 +3809,17 @@ function bindEvents(){
   on('licEntryBtn','click', () => $('licenseModalBg').classList.add('show'));
   on('licCloseBtn','click', () => $('licenseModalBg').classList.remove('show'));
   on('licGuestBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('guestFormBg').classList.add('show'); $('guestErr').textContent = ''; $('guestPhone').value = ''; });
-  on('licOwnerBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('ownerFormBg').classList.add('show'); $('ownerErr').textContent = ''; $('ownerPhone').value = ''; if($('ownerLicenseFile')) $('ownerLicenseFile').value = ''; });
+  on('licOwnerBtn','click', () => { $('licenseModalBg').classList.remove('show'); $('ownerFormBg').classList.add('show'); $('ownerErr').textContent = ''; $('ownerPhone').value = ''; $('ownerCode').value = ''; });
   on('guestCancelBtn','click', () => $('guestFormBg').classList.remove('show'));
   on('ownerCancelBtn','click', () => $('ownerFormBg').classList.remove('show'));
   on('guestOkBtn','click', () => { if(activateGuest(($('guestPhone').value||'').trim())) completeActivation(); });
-  on('ownerOkBtn','click', async () => { let p = ($('ownerPhone').value||'').trim(), f = $('ownerLicenseFile').files && $('ownerLicenseFile').files[0]; let r = await activateOwnerOrBuyer(p, f); if(r.ok) completeActivation(); });
+  on('ownerOkBtn','click', () => { let p = ($('ownerPhone').value||'').trim(), c = ($('ownerCode').value||'').trim(); let r = activateOwnerOrBuyer(p, c); if(r.ok) completeActivation(); });
   ['licenseModalBg','guestFormBg','ownerFormBg'].forEach(id => { let el = $(id); if(!el) return; el.addEventListener('click', e => { if(e.target === el) el.classList.remove('show'); }); });
 
   on('logoutBtn','click', () => { if(!safeConfirm('از حساب خارج می‌شوید؟')) return; removeLicense(); location.reload(); });
-  on('transferLicenseBtn','click', () => { let l = getLicense(); if(!l || !l.payload){ toast('انتقال فقط برای مجوز امضاشده امکان‌پذیر است'); return; } $('transferPhone').value = l.phone || ''; $('transferCode').value = JSON.stringify({payload:l.payload,signature:l.signature},null,2); $('transferLicenseBg').classList.add('show'); });
+  on('transferLicenseBtn','click', () => { let l = getLicense(); if(!l){ toast('لایسنسی نیست'); return; } $('transferPhone').value = l.phone || ''; $('transferCode').value = l.code || ''; $('transferLicenseBg').classList.add('show'); });
   on('transferCloseBtn','click', () => $('transferLicenseBg').classList.remove('show'));
-  on('transferCopyBtn','click', async () => { let t = $('transferCode').value || '';  await copyText(t); toast('📋 کپی شد'); });
+  on('transferCopyBtn','click', async () => { let t = `شماره: ${$('transferPhone').value}\nکد: ${$('transferCode').value}`; await copyText(t); toast('📋 کپی شد'); });
 
   on('addBuyerCodeBtn','click', () => { let note = ($('newBuyerCodeNote').value||'').trim(); let code = genBuyerCode(); let r = addBuyerCode(code, note); if(!r.ok){ toast('⚠️ '+r.msg); return; } $('newBuyerCodeNote').value = ''; renderBuyerCodesList(); toast('✅ کد ساخته شد: '+code); });
   on('addCustomBuyerCodeBtn','click', () => { let code = ($('customBuyerCode').value||'').trim(); if(!code){ toast('کد را وارد کنید'); return; } let r = addBuyerCode(code, ''); if(!r.ok){ toast('⚠️ '+r.msg); return; } $('customBuyerCode').value = ''; renderBuyerCodesList(); toast('✅ کد اضافه شد'); });
@@ -3861,7 +3829,6 @@ function bindEvents(){
   on('themeBtn','click', toggleTheme);
   on('themeSwitch','click', toggleTheme);
   on('fontSel','change', e => applyFont(e.target.value));
-  on('langSel','change', e => applyLanguage(e.target.value));
   document.querySelectorAll('.fsBtns button').forEach(b => b.addEventListener('click', () => applyFontSize(+b.dataset.fs)));
 
   // فرمت مبلغ
@@ -3871,19 +3838,7 @@ function bindEvents(){
   on('addTransBtn','click', addTrans);
   on('tMainType','change', () => { let v = $('tMainType').value; showPartyBox('t', v === 'party'); refreshCatOptionsFor('t'); updateTransStoreLink(); });
   on('tPartyDir','change', () => { refreshCatOptionsFor('t'); updateTransStoreLink(); });
-  const addPartyFromTransaction = async (prefix) => {
-    const sel = $(prefix+'PartyId'); if(!sel || sel.value !== '__add_new__') return;
-    const nameRaw = prompt('نام طرف حساب جدید:');
-    if(nameRaw === null || !nameRaw.trim()){ refreshPartyOptions(prefix); return; }
-    const name = nameRaw.trim();
-    let party = DB.data.parties.find(p => String(p.name||'').trim() === name);
-    if(!party){ party = {id:'p'+Date.now()+Math.floor(Math.random()*1000), name, balance:0, log:[]}; DB.data.parties.push(party); await DB.save(); }
-    refreshPartyOptions(prefix); sel.value = String(party.id);
-    refreshPartyOptions(prefix === 't' ? 'et' : 't');
-    renderPartyMgmtList(); toast('طرف حساب ذخیره شد و در فهرست اشخاص قرار گرفت');
-  };
-  on('tPartyId','change', () => addPartyFromTransaction('t'));
-  on('etPartyId','change', () => addPartyFromTransaction('et'));
+  on('tPartyId','change', () => { if($('tPartyId').value === '__add_new__'){ let n = prompt('نام طرف جدید:'); if(n && n.trim()){ let name = n.trim(); if(DB.data.parties.some(p => p.name === name)){ toast('وجود دارد'); } else { DB.data.parties.push({id:'p'+Date.now(), name, balance:0, log:[]}); DB.save(); } } refreshPartyOptions('t'); } });
   on('tCat','change', () => { if($('tCat').value === '__add_new__') promptAddCategory('t'); else refreshSubcatOptions('t'); });
   on('tSubcat','change', () => { if($('tSubcat').value === '__add_new__') promptAddSubcategory('t'); else if($('tAddToStore').checked) updateStoreItemPreview(); });
   on('tAddToStore','change', updateTransStoreFields);
@@ -3957,7 +3912,7 @@ function bindEvents(){
   on('sUnit','keypress', e => { if(e.key === 'Enter') addItem(); });
   on('sName','input', updateStoreNameHint);
   on('sName','change', updateStoreNameHint);
-  on('sCat','change', async () => {
+  on('sCat','change', () => {
     if($('sCat').value === '__add_new__'){
       let n = prompt('نام دسته جدید:');
       if(n && n.trim()){
@@ -3965,13 +3920,12 @@ function bindEvents(){
         if(!DB.data.cats.out.includes(name)) DB.data.cats.out.push(name);
         if(!DB.data.subcats.out) DB.data.subcats.out = {};
         if(!DB.data.subcats.out[name]) DB.data.subcats.out[name] = [];
-        await DB.save();
-        refreshStoreCatOptions(); $('sCat').value = name; refreshStoreSubcatOptions();
-      } else { refreshStoreCatOptions(); }
-      
+        DB.save();
+      }
+      refreshStoreCatOptions();
     } else refreshStoreSubcatOptions();
   });
-  on('sSubcat','change', async () => {
+  on('sSubcat','change', () => {
     if($('sSubcat').value === '__add_new__'){
       let cat = $('sCat').value;
       let n = prompt('نام زیردسته جدید:');
@@ -3980,10 +3934,9 @@ function bindEvents(){
         if(!DB.data.subcats.out) DB.data.subcats.out = {};
         if(!DB.data.subcats.out[cat]) DB.data.subcats.out[cat] = [];
         if(!DB.data.subcats.out[cat].includes(name)) DB.data.subcats.out[cat].push(name);
-        await DB.save();
-        refreshStoreSubcatOptions(); $('sSubcat').value = name;
-      } else { refreshStoreSubcatOptions(); }
-      
+        DB.save();
+      }
+      refreshStoreSubcatOptions();
     }
   });
   on('sNamePickerBtn','click', () => { storePickerTargetId = 'sName'; $('sName').blur(); openStorePicker(); });
@@ -4177,9 +4130,8 @@ async function init(){
   try{ setDateBtn('tDateBtn', todayJ()); }catch(e){}
   try{ setDateBtn('noteDateBtn', todayJ()); }catch(e){}
   try{ setupPWA(); }catch(e){ console.error('setupPWA:', e); }
-  try{ const lang=localStorage.getItem('familyAccLanguage')||'fa'; const ls=$('langSel'); if(ls) ls.value=lang; applyLanguage(lang); }catch(e){}
   try{
-    if(!(await isLicenseValid())){ showLicenseScreen(); }
+    if(!isLicenseValid()){ showLicenseScreen(); }
     else { showLockIfNeeded(); }
   }catch(e){ console.error('license check:', e); showLicenseScreen(); }
 }

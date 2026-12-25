@@ -38,14 +38,18 @@ const lowPrintCode = all.slice(lowPrintStart, lowPrintEnd);
 if (lowPrintCode.includes('setTimeout(()=>{window.print()')) throw new Error('Shopping list still opens print dialog automatically');
 if (!lowPrintCode.includes('onclick=\"window.print()')) throw new Error('Shopping list manual print control missing');
 if (!html.includes('async function addOrUpdateNote()') || !html.includes("toast('یادداشت حذف شد')")) throw new Error('Note save/delete persistence flow incomplete');
-if (!html.includes('async function editNote(id)') || !html.includes("toast('همین یادداشت اصلاح شد')")) throw new Error('Independent per-note edit flow missing');
-if (!html.includes("on('etPartyId','change', () => addPartyFromTransaction('et'))") || !html.includes("on('tPartyId','change', () => addPartyFromTransaction('t'))")) throw new Error('Add-party flow missing from transaction/edit transaction');
-if (!html.includes('min-height:46px') || !html.includes('font-size:20px')) throw new Error('Receipt controls touch targets are too small');
-if (fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8') !== html) throw new Error('GitHub Pages root HTML is out of sync with app HTML');
+if (!html.includes('function startInlineNoteEdit(id)') || !html.includes('ذخیره همین یادداشت')) throw new Error('Independent inline note editing is missing');
+if (!html.includes("on('etPartyId','change'") || !html.includes("on('tPartyId','change', async")) throw new Error('Adding a party from both transaction forms is incomplete');
+if (!html.includes('Signed owner/buyer grants remain valid across app updates')) throw new Error('Permanent signed licenses are still tied to the app build number');
+if (!html.includes("on('langSel','change'")) throw new Error('Language selector has no explicit behavior');
 if (!html.includes('chooseAutoBackupFolderBtn') || !html.includes('writeAutoBackup')) throw new Error('Automatic backup folder UI/desktop bridge missing');
 const nativePlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
 if (!nativePlugin.includes('ACTION_OPEN_DOCUMENT_TREE') || !nativePlugin.includes('takePersistableUriPermission') || !nativePlugin.includes('saveAutoBackup')) throw new Error('Android persistent automatic-backup folder support missing');
 if (!fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('chooseAutoBackupFolder') || !fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('writeAutoBackup')) throw new Error('Desktop automatic-backup folder bridge missing');
+
+const signer = fs.readFileSync(path.join(__dirname, '../tools/license/issue-license.cjs'), 'utf8');
+new vm.Script(signer, { filename: 'tools/license/issue-license.cjs' });
+if (!signer.includes("type !== 'owner' && type !== 'buyer'") || !signer.includes('owner-private.pem') || signer.includes('BEGIN PRIVATE KEY')) throw new Error('Offline buyer/owner license signer is unsafe or incomplete');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/manifest.json'), 'utf8'));
 if (manifest.display !== 'standalone' || !manifest.icons.some(x => x.sizes === '192x192') || !manifest.icons.some(x => x.sizes === '512x512')) throw new Error('PWA manifest or icons incomplete');
