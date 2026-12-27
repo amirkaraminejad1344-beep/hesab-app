@@ -43,7 +43,14 @@ if (!html.includes('این شخص دارای سوابق مالی یا مانده
 if (!html.includes('data-doc-edit=') || !html.includes('data-doc-delete=')) throw new Error('Document edit/delete controls missing');
 if (!html.includes('id="eiAddStockBtn"') || !html.includes('id="eiLogBtn"')) throw new Error('Inventory operations are not available from item edit');
 if (!html.includes('id="calendarBg"') || !html.includes('#calendarBg{z-index:360}')) throw new Error('Calendar overlay priority missing');
-if (!html.includes('نام کالا به‌طور خودکار از زیردسته انتخاب‌شده گرفته می‌شود')) throw new Error('Automatic item naming guidance missing');
+if (!html.includes('نام کالا از دسته اصلی انتخاب‌شده گرفته می‌شود') || !all.includes("siName = (cat || '').trim()")) throw new Error('Category-based stock naming missing');
+if (!all.includes('واحد این کالا با واحد موجودی قبلی یکسان نیست')) throw new Error('Stock unit consistency check missing');
+if (!html.includes('quickDocCatBtn') || !html.includes('quickDocOwnerBtn') || !html.includes('quickDocSubcatBtn')) throw new Error('Quick document metadata creation missing');
+if (html.includes('id="docName"')) throw new Error('Redundant document name field remains');
+if (!html.includes('انصراف و بازگشت')) throw new Error('Shopping list cancel control missing');
+if (!all.includes('function printTransaction(id)') || !all.includes('async function shareTransaction(id)') || !all.includes('async function saveTransaction(id)')) throw new Error('Transaction print/share/save actions missing');
+if (!all.includes('async function archiveCurrentReceipt()') || !all.includes('receiptArchiveBtn') || !all.includes('async function shareCurrentReceipt()') || !all.includes('async function saveCurrentReceipt()') || !all.includes('async function printCurrentReceipt()')) throw new Error('Transaction receipt print/share/save/document-gallery actions missing');
+if (!all.includes('async function syncNativeReminders()') || !all.includes('requestExactAlarmPermission') || !all.includes('requestNotificationPermission')) throw new Error('Native background reminder scheduling is missing');
 const lowPrintStart = all.indexOf('function printLowStock(){');
 const lowPrintEnd = all.indexOf('// ============ نمایش/بستن لیست کالاها', lowPrintStart);
 const lowPrintCode = all.slice(lowPrintStart, lowPrintEnd);
@@ -81,6 +88,12 @@ if (!html.includes('saveBackupBlob') || !html.includes('برنامه باز می
 if (!html.includes('backup-saver-bridge.js') || !html.includes("callAndroidBackupPlugin('saveFile'") || !html.includes("callAndroidBackupPlugin('exitApp'")) throw new Error('Android JavaScript-to-native plugin bridge missing');
 const bridgeSource = fs.readFileSync(path.join(__dirname, '../tools/android/backup-saver-bridge.js'), 'utf8');
 if (!bridgeSource.includes("registerPlugin('BackupSaver')")) throw new Error('Capacitor JavaScript plugin registration missing');
+if (!bridgeSource.includes("registerPlugin('ReminderAlarm')")) throw new Error('Capacitor reminder plugin registration missing');
+for (const f of ['ReminderAlarmPlugin.java','ReminderAlarmReceiver.java','ReminderAlarmService.java']) if (!fs.existsSync(path.join(__dirname, '../tools/android', f))) throw new Error('Android background reminder component missing: '+f);
+const reminderPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmPlugin.java'), 'utf8');
+if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('SCHEDULE_EXACT_ALARM')) throw new Error('Exact background reminder scheduling is incomplete');
+const reminderService = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmService.java'), 'utf8');
+if (!reminderService.includes('خاموش کردن زنگ') || !reminderService.includes('ToneGenerator')) throw new Error('Alarm sound/stop action is missing');
 if (fs.existsSync(path.join(__dirname, '../web/backup-saver-bridge.js'))) { const builtBridge = fs.readFileSync(path.join(__dirname, '../web/backup-saver-bridge.js'), 'utf8'); if (!builtBridge.includes('BackupSaver')) throw new Error('Built Capacitor JavaScript bridge is invalid'); }
 if (!html.includes('if(saved){') || !html.includes('محل ذخیره را دوباره انتخاب کنید')) throw new Error('Backup dialog must remain open until save is confirmed');
 const androidPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
