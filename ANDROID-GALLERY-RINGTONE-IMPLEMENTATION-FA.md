@@ -1,19 +1,13 @@
-# تکمیل ذخیره تصویر در گالری و انتخاب صدای یادآوری — نسخه ۵.۱.۶
+# ذخیره گالری، اشتراک‌گذاری و زنگ یادآوری — نسخه ۵.۱.۶
 
-## تغییرات
-- افزونه بومی BackupSaver متد `saveImageToGallery` دارد و تصویر PNG رسید را با MediaStore در پوشه Pictures/HesabFamily ثبت می‌کند.
-- در Android 10 و بالاتر از مسیر Scoped Storage استفاده می‌شود؛ در نسخه‌های قدیمی‌تر اجازه نوشتن در حافظه با درخواست مجوز زمان اجرا گرفته می‌شود.
-- نتیجه فقط پس از نوشتن موفق، URI و تعداد بایت‌های ذخیره‌شده را برمی‌گرداند؛ در خطا فایل نیمه‌کاره پاک می‌شود.
-- UI اندروید دیگر به‌جای گالری به دانلود عمومی fallback نمی‌کند و فقط پس از تأیید native موفقیت نشان می‌دهد.
-- انتخاب‌گر رسمی Android Ringtone Picker برای انتخاب صدای گوشی اضافه شد. URI صدا در SharedPreferences ذخیره می‌شود.
-- URI انتخابی همراه هر زنگ ذخیره می‌شود، در زمان اجرای Alarm به سرویس صوتی می‌رسد و پس از reboot/package replacement از نو زمان‌بندی می‌شود.
-- سرویس از MediaPlayer با حالت looping برای صدای انتخابی استفاده می‌کند؛ در صورت خطای URI، صدای هشدار پیش‌فرض به‌عنوان fallback اجرا می‌شود.
-- اقدام «خاموش کردن زنگ» فقط پخش صدا را متوقف می‌کند و سرویس/اعلان یادآوری را نمی‌بندد.
-- آزمون‌های ایستا و کنترل‌های Workflow برای وجود این دو قابلیت افزوده شد.
+- تصویر رسید تراکنش با Canvas به PNG تبدیل می‌شود.
+- در Android، `BackupSaver.saveImageToGallery` از MediaStore استفاده می‌کند و URI ذخیره‌شده را برمی‌گرداند.
+- فایل‌ها و متن‌ها از طریق FileProvider و Intent.ACTION_SEND به Sharesheet بومی Android فرستاده می‌شوند.
+- انتخاب صدا با `RingtoneManager.ACTION_RINGTONE_PICKER` انجام و URI در SharedPreferences و تنظیمات برنامه نگهداری می‌شود.
+- هشدار دقیق با AlarmManager زمان‌بندی و پس از reboot/package replacement بازیابی می‌شود.
+- سرویس Foreground صدا را با MediaPlayer حلقه‌ای پخش می‌کند؛ ToneGenerator فقط fallback است.
+- صفحه بومی ReminderActivity با Full-screen intent نمایش داده می‌شود. دکمه خاموش‌کردن صدا، صفحه را باز می‌گذارد؛ دکمه بستن، سرویس را متوقف و برنامه اصلی را باز می‌کند.
+- Android 13+ مجوز اعلان، Android 12+ مجوز exact alarm و Android 14+ مجوز full-screen intent را ممکن است از کاربر بخواهد. محدودیت‌های سازنده و تنظیمات باتری/مزاحم‌نشو همچنان اثرگذارند.
 
-## وضعیت اعتبارسنجی
-- `node tests/final-check.cjs`: PASS
-- `node --check tools/prepare-android-native.cjs`: PASS
-- `node --check tests/final-check.cjs`: PASS
-- یکسان بودن `index.html` و `web/index.html`: PASS
-- این محیط دارای Android SDK/Gradle و دستگاه اندرویدی متصل نیست؛ بنابراین کامپایل Java/Gradle، نصب APK و آزمون عملی MediaStore، انتخاب صدا، محدودیت‌های باتری و alarm روی گوشی در اینجا انجام نشده است. تأیید نهایی این موارد باید در GitHub Actions و سپس روی گوشی صورت گیرد.
+## آزمون
+آزمون‌های ایستا و اسکریپت آماده‌سازی Android انجام شده‌اند. در محیط تولید بسته، Android SDK و گوشی متصل در دسترس نبود؛ بنابراین کامپایل Gradle و آزمون واقعی دستگاه هنوز باید از طریق GitHub Actions و گوشی انجام شود.
