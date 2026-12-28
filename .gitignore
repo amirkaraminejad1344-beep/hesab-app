@@ -1,0 +1,5 @@
+# Never commit license signing private keys
+owner-private.pem
+*.private.pem
+*_private.pem
+hf515_signer_private/
