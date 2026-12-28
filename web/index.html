@@ -380,6 +380,7 @@
         <div><div class="filterLabel">ساعت</div><input id="noteTime" type="time" value="12:00"></div>
       </div>
       <div class="filterLabel">متن</div><textarea id="noteBody" placeholder="متن یادداشت..."></textarea>
+      <button class="sec" type="button" id="chooseReminderSoundBtn" style="margin-top:6px">🔔 انتخاب صدای یادآوری</button><div class="mut" id="reminderSoundLabel" style="font-size:11px;margin-top:4px">صدای پیش‌فرض گوشی</div>
       <button id="addNoteBtn" style="margin-top:6px">💾 ذخیره یادداشت</button>
     </div>
     <div class="card">
@@ -397,7 +398,7 @@
     <div class="card">
       <h3>📊 انتخاب گزارش</h3>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
-        <button class="report-tab-btn active" data-report-tab="expense">📉 گزارش هزینه</button>
+        <button class="report-tab-btn" data-report-tab="expense">📉 گزارش هزینه</button>
         <button class="report-tab-btn" data-report-tab="income">📈 گزارش درآمد</button>
         <button class="report-tab-btn" data-report-tab="party">👥 گزارش طرف‌ها</button>
         <button class="report-tab-btn" data-report-tab="cash">💵 گردش حساب</button>
@@ -417,7 +418,7 @@
       </div>
     </div>
 
-    <div class="card report-section" data-report-section="expense">
+    <div class="card report-section" data-report-section="expense" style="display:none">
       <div class="report-card-head">
         <h3>📉 گزارش هزینه</h3>
         <div>
@@ -975,9 +976,9 @@
     <div id="docViewBody" style="flex:1;overflow:auto;text-align:center;margin-bottom:10px"></div>
     <div class="actions" style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="sec" id="docViewShareBtn" style="flex:1">📤 اشتراک</button>
-      <button class="sec" id="docViewPrintBtn" style="flex:1">🖨️ پرینت</button>
+      
       <button class="sec" id="docViewSaveBtn" style="flex:1">💾 ذخیره در گوشی/رایانه</button>
-      <button class="del" id="docViewDeleteBtn" style="flex:1">🗑️ حذف</button>
+      <button class="sec" id="docViewCloseActionBtn" style="flex:1">بستن</button>
     </div>
   </div>
 </div>
@@ -1655,21 +1656,34 @@ function viewReceiptModal(id){
   if(!t || !t.receipts || !t.receipts.length){toast('سندی برای این تراکنش ثبت نشده است');return;}
   currentReceiptContext={transId:id,index:0};
   const bg=$('imgViewBg');
-  bg.innerHTML=`<div class="modal" style="max-width:94vw;max-height:92vh;padding:10px"><h4>🧾 مدارک تراکنش</h4><div id="transReceiptContent" style="max-height:62vh;overflow:auto"></div><div id="transReceiptActions" class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><button class="sec" id="receiptPrintBtn">🖨️ چاپ</button><button class="sec" id="receiptShareBtn">📤 اشتراک</button><button class="sec" id="receiptSaveBtn">💾 ذخیره در دستگاه</button><button class="sec" id="receiptArchiveBtn">📚 افزودن به گالری سند</button><button class="sec" id="receiptCloseBtn">بستن</button></div></div>`;
+  bg.innerHTML=`<div class="modal" style="max-width:94vw;max-height:92vh;padding:10px"><h4>🧾 رسید تراکنش</h4><div id="transReceiptContent" style="max-height:62vh;overflow:auto"></div><div id="transReceiptActions" class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><button class="sec" id="receiptShareBtn">📤 اشتراک‌گذاری</button><button class="sec" id="receiptSaveBtn">🖼️ افزودن به گالری</button><button class="sec" id="receiptCloseBtn">بستن</button></div></div>`;
   bg.classList.add('show');
   const content=$('transReceiptContent');
   content.innerHTML=t.receipts.map((r,i)=>`<div style="padding:8px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center"><button class="sec mini" data-receipt-select="${i}">${esc(r.name||('مدرک '+(i+1)))}</button><span class="mut">${esc(r.type||'فایل')}</span></div>`).join('')+'<div id="transReceiptPreview" style="padding:8px;text-align:center"></div>';
   content.querySelectorAll('[data-receipt-select]').forEach(b=>b.addEventListener('click',()=>{currentReceiptContext.index=+b.dataset.receiptSelect;renderReceiptPreview();}));
-  $('receiptPrintBtn').onclick=printCurrentReceipt; $('receiptShareBtn').onclick=shareCurrentReceipt; $('receiptSaveBtn').onclick=saveCurrentReceipt; $('receiptArchiveBtn').onclick=archiveCurrentReceipt; $('receiptCloseBtn').onclick=()=>bg.classList.remove('show');
+  $('receiptShareBtn').onclick=shareCurrentReceipt; $('receiptSaveBtn').onclick=saveCurrentReceipt; $('receiptCloseBtn').onclick=()=>bg.classList.remove('show');
   renderReceiptPreview();
 }
 function getCurrentReceipt(){if(!currentReceiptContext)return null;const t=DB.data.trans.find(x=>x.id===currentReceiptContext.transId);return t&&t.receipts?{t,r:t.receipts[currentReceiptContext.index]}:null;}
 function renderReceiptPreview(){const x=getCurrentReceipt(),el=$('transReceiptPreview');if(!x||!el)return;const r=x.r;if((r.type||'').startsWith('image/'))el.innerHTML=`<img src="${r.data}" style="max-width:100%;max-height:55vh;object-fit:contain">`;else if(r.type==='application/pdf')el.innerHTML=`<iframe src="${r.data}" style="width:100%;height:55vh;border:0;background:white"></iframe>`;else el.innerHTML=`<div style="padding:24px">📎 ${esc(r.name||'فایل پیوست')}<br><a href="${r.data}" download="${esc(r.name||'receipt')}">دریافت فایل</a></div>`;}
 function receiptBlob(r){const parts=String(r.data||'').split(',');const mime=(String(r.data||'').match(/^data:([^;]+)/)||[])[1]||r.type||'application/octet-stream';const raw=atob(parts.length>1?parts[1]:parts[0]);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:mime});}
-async function printCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;const r=x.r;const w=window.open('','_blank');if(!w){toast('اجازه بازشدن پنجره چاپ را بدهید');return;}const isImg=(r.type||'').startsWith('image/');w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${esc(r.name||'رسید')}</title><style>body{font-family:Tahoma;text-align:center;padding:15px}img,iframe{max-width:100%;width:100%;height:90vh;object-fit:contain;border:0}</style></head><body>${isImg?`<img src="${r.data}" onload="setTimeout(()=>window.print(),350)">`:`<iframe src="${r.data}" onload="setTimeout(()=>window.print(),700)"></iframe>`}</body></html>`);w.document.close();}
-async function shareCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=receiptBlob(x.r),f=new File([b],x.r.name||'receipt', {type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:x.r.name||'رسید تراکنش'});else if(navigator.share)await navigator.share({title:x.r.name||'رسید',text:'مدرک پیوست تراکنش '+x.t.dateJ});else{await saveCurrentReceipt();return;}toast('اشتراک‌گذاری انجام شد');}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری انجام نشد: '+(e.message||''));}}
-async function saveCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=receiptBlob(x.r);const ok=await saveBackupBlob(b,x.r.name||'receipt',b.type||'application/octet-stream');toast(ok?'فایل ذخیره شد':'درخواست دانلود انجام شد؛ محل ذخیره را بررسی کنید');}catch(e){toast('ذخیره انجام نشد: '+(e.message||''));}}
-async function archiveCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=receiptBlob(x.r),id='doc-receipt-'+Date.now()+'-'+Math.floor(Math.random()*1000),fileKey=id;await DocDB.set(fileKey,b);const acc=DB.data.accounts.find(a=>a.id===x.t.acct);DB.data.documents=DB.data.documents||[];DB.data.documents.push({id,fileKey,name:x.r.name||('رسید تراکنش '+x.t.id),category:'رسید تراکنش',owner:acc?acc.name:'',subcat:x.t.type==='in'?'دریافتی':'پرداختی',note:'تاریخ '+(x.t.dateJ||'')+' · مبلغ '+fmt(x.t.amount),dateJ:x.t.dateJ||todayJ(),type:b.type||x.r.type||'application/octet-stream',size:b.size,createdAt:Date.now()});await DB.save();await renderDocs();toast('رسید در گالری سند ذخیره شد');}catch(e){console.error(e);toast('افزودن به گالری سند ناموفق بود: '+(e.message||''));}}
+function buildReceiptPngBlob(x){
+  return new Promise((resolve,reject)=>{
+    try{
+      const t=x.t, c=document.createElement('canvas'); c.width=900; c.height=620;
+      const ctx=c.getContext('2d'); if(!ctx) return reject(new Error('ساخت تصویر رسید ممکن نشد'));
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#1d6b54';ctx.lineWidth=5;ctx.strokeRect(18,18,864,584);
+      ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#164e3b';ctx.font='bold 38px Tahoma';ctx.fillText('رسید حسابداری خانواده',450,92);
+      ctx.fillStyle='#222';ctx.font='28px Tahoma';
+      const rows=[['نوع تراکنش',t.type==='in'?'دریافتی':'پرداختی'],['مبلغ',fmt(t.amount)],['تاریخ',t.dateJ||''],['طرف حساب',t.party||t.person||'—'],['شرح',t.note||'—'],['حساب',((DB.data.accounts||[]).find(a=>a.id===t.acct)||{}).name||'']];
+      let y=175; for(const [k,v] of rows){ctx.textAlign='right';ctx.fillStyle='#555';ctx.fillText(k,810,y);ctx.textAlign='left';ctx.fillStyle='#111';let val=String(v||'—');ctx.fillText(val.length>42?val.slice(0,42)+'…':val,90,y);ctx.strokeStyle='#ddd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(75,y+24);ctx.lineTo(825,y+24);ctx.stroke();y+=65;}
+      ctx.textAlign='center';ctx.fillStyle='#777';ctx.font='20px Tahoma';ctx.fillText('این تصویر توسط برنامه حسابداری خانواده ایجاد شده است',450,555);
+      c.toBlob(b=>b?resolve(b):reject(new Error('تبدیل رسید به تصویر ناموفق بود')),'image/png');
+    }catch(e){reject(e);}
+  });
+}
+async function shareCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x),f=new File([b],`receipt-${x.t.id||Date.now()}.png`,{type:'image/png'});if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[f]}))throw new Error('اشتراک‌گذاری فایل تصویری در این دستگاه پشتیبانی نمی‌شود');await navigator.share({files:[f],title:'رسید تراکنش'});}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری رسید انجام نشد: '+(e.message||''));}}
+async function saveCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x);const data='data:image/png;base64,'+await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(b);});if(isAndroidCapacitor()){if(!window.BackupSaver||typeof window.BackupSaver.saveImageToGallery!=='function')throw new Error('امکان ذخیره مستقیم در گالری در این نسخه فعال نیست');const res=await window.BackupSaver.saveImageToGallery({name:`receipt-${x.t.id||Date.now()}.png`,mimeType:'image/png',dataBase64:data});if(!res||!res.saved||!res.uri)throw new Error('ذخیره در گالری تأیید نشد');toast('رسید در گالری تصاویر ذخیره شد');}else{const ok=await saveBackupBlob(b,`receipt-${x.t.id||Date.now()}.png`,'image/png');if(!ok)throw new Error('ذخیره تصویر تأیید نشد');toast('تصویر رسید ذخیره شد');}}catch(e){toast('ذخیره رسید ناموفق بود: '+(e.message||''));}}
 
 // ============ Share Target ============
 window.addEventListener('load', async () => {
@@ -1890,6 +1904,8 @@ async function renderDocs(){
   let filterOwner = ($('docFilterOwner') && $('docFilterOwner').value) || '';
   let filterSubcat = ($('docFilterSubcat') && $('docFilterSubcat').value) || '';
   let list = (DB.data.documents||[]).slice();
+
+  if(!q && !filterCat && !filterOwner && !filterSubcat){ el.innerHTML = '<div class="mut" style="text-align:center;padding:20px">برای مشاهده مدارک، حداقل یکی از فیلترهای دسته، زیردسته یا صاحب مدرک را انتخاب کنید.</div>'; return; }
 
   if(q) list = list.filter(d =>
     (d.name||'').toLowerCase().includes(q) ||
@@ -2114,7 +2130,7 @@ async function renderAll(){
   try{ renderLicenseStatus(); }catch(e){ console.error(e); }
   try{ updateFilterPreview(); }catch(e){ console.error(e); }
   try{ updateAutoBackupUI(); }catch(e){ console.error(e); }
-  try{ renderNotes(); }catch(e){ console.error(e); }
+  try{ renderNotes(); const sl=$('reminderSoundLabel'); if(sl)sl.textContent=(DB.data.ui&&DB.data.ui.reminderSoundUri)?'صدای انتخاب‌شده از گوشی':'صدای پیش‌فرض گوشی'; }catch(e){ console.error(e); }
   try{ scheduleNoteReminderCheck(); }catch(e){ console.error(e); }
   try{ updateCloudStatus(); }catch(e){ console.error(e); }
   try{ renderDocCategoryOptions(); }catch(e){ console.error(e); }
@@ -2480,11 +2496,15 @@ let nativeNotificationPermissionAsked = false;
 function noteReminderTimestamp(n){
   try{ let [jy,jm,jd] = String(n.date||'').split('/').map(Number); let [gy,gm,gd] = jToG(jy,jm,jd); let [hh,mm] = String(n.time||'12:00').split(':').map(Number); return new Date(gy,gm-1,gd,hh||0,mm||0,0,0).getTime(); }catch(e){ return 0; }
 }
+async function selectReminderSound(){
+  if(!window.ReminderAlarm || !isAndroidCapacitor()){toast('انتخاب زنگ از صداهای گوشی در نسخه اندروید در دسترس است');return;}
+  try{const r=await window.ReminderAlarm.pickSound();if(r&&r.soundUri){DB.data.ui=DB.data.ui||{};DB.data.ui.reminderSoundUri=r.soundUri;await DB.save();const l=$('reminderSoundLabel');if(l)l.textContent=r.title||'صدای انتخاب‌شده از گوشی';toast('صدای یادآوری ذخیره شد');await syncNativeReminders();}}catch(e){if(e.message)toast('انتخاب صدا انجام نشد: '+e.message);}
+}
 async function syncNativeReminders(){
   if(nativeReminderSyncBusy || !window.ReminderAlarm || !isAndroidCapacitor()) return;
   nativeReminderSyncBusy=true;
   try{
-    const reminders=(DB.data.notes||[]).filter(n=>!n.remindedAt).map(n=>({id:String(n.id),at:noteReminderTimestamp(n),title:n.subject||'یادآوری حساب خانواده',body:n.body||'زمان یادداشت فرا رسیده است'})).filter(n=>n.at>Date.now());
+    const reminders=(DB.data.notes||[]).filter(n=>!n.remindedAt).map(n=>({id:String(n.id),at:noteReminderTimestamp(n),title:n.subject||'یادآوری حساب خانواده',body:n.body||'زمان یادداشت فرا رسیده است',soundUri:(DB.data.ui||{}).reminderSoundUri||''})).filter(n=>n.at>Date.now());
     await window.ReminderAlarm.schedule({reminders});
   }catch(e){console.warn('Native reminder scheduling:',e);toast('برای زنگ هنگام بسته‌بودن برنامه، اجازه «هشدار دقیق» را در تنظیمات اندروید فعال کنید.');}
   finally{nativeReminderSyncBusy=false;}
@@ -2974,11 +2994,18 @@ function goToTab(t){
   let summary = $('summaryCard');
   if(summary) summary.style.display = (t === 'set' || t === 'store' || t === 'notebook' || t === 'archive') ? 'none' : 'block';
   if(t === 'archive'){ try{ renderDocs(); }catch(e){} }
+  if(t === 'report'){
+    document.querySelectorAll('[data-report-tab]').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('[data-report-section]').forEach(sec=>sec.style.display='none');
+    ['reportCat','reportInCat','reportMonth','reportParty'].forEach(id=>{const el=$(id);if(el)el.innerHTML='';});
+    ['catHint','inHint','monthHint','partyHint'].forEach(id=>{const el=$(id);if(el)el.textContent='';});
+  }
 }
 function openSideDrawer(){ let d = $('sideDrawer'), e = $('sideEdgeTab'); if(d) d.classList.add('open'); if(e) e.classList.add('open'); }
 function closeSideDrawer(){ let d = $('sideDrawer'), e = $('sideEdgeTab'); if(d) d.classList.remove('open'); if(e) e.classList.remove('open'); }
 
 function setReportTab(type){
+  renderReport();
   document.querySelectorAll('[data-report-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-report-tab') === type));
   document.querySelectorAll('[data-report-section]').forEach(sec => { sec.style.display = sec.getAttribute('data-report-section') === type ? 'block' : 'none'; });
 }
@@ -3783,17 +3810,34 @@ async function encRestoreDo(){
       const f = files[i];
       toast(`در حال خواندن فایل ${faNum(i+1)} از ${faNum(files.length)}...`);
       const buf = await f.arrayBuffer();
-      const encrypted = new Uint8Array(buf);
-      let decrypted;
-      try {
-        decrypted = await decryptData(encrypted, pass);
-      } catch(e) {
-        $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا فایل خراب است`;
-        return;
+      const bytes = new Uint8Array(buf);
+      let payload = null;
+      // Compatibility: accept historical plain JSON backups in this restore dialog,
+      // as well as the encrypted v1/v2 .hesab container.
+      const plainCandidate = new TextDecoder('utf-8', {fatal:false}).decode(bytes).replace(/^\uFEFF/, '').trim();
+      if (plainCandidate.startsWith('{') || plainCandidate.startsWith('[')) {
+        const rawText = plainCandidate;
+        payload = JSON.parse(rawText);
+      } else {
+        let decrypted;
+        try {
+          decrypted = await decryptData(bytes, pass);
+        } catch(e) {
+          $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا قالب فایل پشتیبان پشتیبانی نمی‌شود`;
+          return;
+        }
+        const decompressed = await gzipDecompress(decrypted);
+        const jsonStr = new TextDecoder('utf-8', {fatal:false}).decode(decompressed).replace(/^\uFEFF/, '').trim();
+        payload = JSON.parse(jsonStr);
       }
-      const decompressed = await gzipDecompress(decrypted);
-      const jsonStr = new TextDecoder().decode(decompressed);
-      const payload = JSON.parse(jsonStr);
+      // Older exports sometimes wrapped the database as a JSON string in `data`.
+      if (payload && typeof payload.data === 'string') {
+        try { payload = JSON.parse(payload.data); } catch (_) {}
+      }
+      if (payload && payload.payload && !payload.data && typeof payload.payload === 'object') payload = payload.payload;
+      if (!payload || typeof payload !== 'object' || !(payload.data || Array.isArray(payload.accounts))) {
+        throw new Error(`ساختار پشتیبان «${f.name}» شناخته نشد`);
+      }
       decodedParts.push({ name: f.name, payload });
     }
     const hasPartInfo = decodedParts.some(p => p.payload && p.payload.partInfo);
@@ -3803,8 +3847,9 @@ async function encRestoreDo(){
         return;
       }
       const payload = decodedParts[0].payload;
-      if(!payload || !payload.data) throw new Error('ساختار فایل نامعتبر است');
-      DB.data = migrate(payload.data);
+      const legacyData = payload && (payload.data || (Array.isArray(payload.accounts) ? payload : null));
+      if(!legacyData) throw new Error('ساختار فایل نامعتبر است');
+      DB.data = migrate(legacyData);
       let okCount = 0, failCount = 0, failList = [];
       if(payload.docFiles && Object.keys(payload.docFiles).length) {
         await DocDB.open();
@@ -3842,13 +3887,18 @@ async function encRestoreDo(){
     });
     const firstPart = decodedParts[0].payload;
     if(!firstPart.partInfo) throw new Error('اطلاعات بخش‌بندی ناقص است');
-    const totalExpected = firstPart.partInfo.total;
+    const totalExpected = Number(firstPart.partInfo.total);
     const partId = firstPart.partInfo.partId;
+    if (!Number.isInteger(totalExpected) || totalExpected < 1 || !partId) throw new Error('اطلاعات بخش‌بندی پشتیبان ناقص یا نامعتبر است');
+    const seenParts = new Set();
     for(const dp of decodedParts) {
       if(!dp.payload.partInfo || dp.payload.partInfo.partId !== partId) {
         $('encRestoreErr').textContent = 'فایل‌های انتخاب‌شده از یک پشتیبان واحد نیستند';
         return;
       }
+      const partNo = Number(dp.payload.partInfo.current);
+      if (!Number.isInteger(partNo) || partNo < 1 || partNo > totalExpected || seenParts.has(partNo)) throw new Error('شماره بخش تکراری یا نامعتبر است');
+      seenParts.add(partNo);
     }
     if(decodedParts.length !== totalExpected) {
       const missing = [];
@@ -4077,6 +4127,7 @@ on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__'
 
   // یادداشت
   on('addNoteBtn','click', addOrUpdateNote);
+  on('chooseReminderSoundBtn','click', selectReminderSound);
   on('noteSearch','input', renderNotes);
 
   // همگام‌سازی
@@ -4217,9 +4268,8 @@ on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__'
     currentDocUrl = null; currentDocBlob = null; currentDocMeta = null;
   });
   on('docViewShareBtn','click', shareDoc);
-  on('docViewPrintBtn','click', printDoc);
   on('docViewSaveBtn','click', saveDocToDevice);
-  on('docViewDeleteBtn','click', deleteDoc);
+  on('docViewCloseActionBtn','click', () => $('docViewCloseBtn').click());
 
   // پشتیبان رمزنگاری
   on('encBackupBtn','click', encBackupOpen);
