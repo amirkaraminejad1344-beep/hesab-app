@@ -49,7 +49,10 @@ if (!html.includes('quickDocCatBtn') || !html.includes('quickDocOwnerBtn') || !h
 if (html.includes('id="docName"')) throw new Error('Redundant document name field remains');
 if (!html.includes('انصراف و بازگشت')) throw new Error('Shopping list cancel control missing');
 if (!all.includes('function printTransaction(id)') || !all.includes('async function shareTransaction(id)') || !all.includes('async function saveTransaction(id)')) throw new Error('Transaction print/share/save actions missing');
-if (!all.includes('async function archiveCurrentReceipt()') || !all.includes('receiptArchiveBtn') || !all.includes('async function shareCurrentReceipt()') || !all.includes('async function saveCurrentReceipt()') || !all.includes('async function printCurrentReceipt()')) throw new Error('Transaction receipt print/share/save/document-gallery actions missing');
+if (!all.includes('function buildReceiptPngBlob(x)') || !all.includes('async function shareCurrentReceipt()') || !all.includes('async function saveCurrentReceipt()') || !html.includes('id="receiptShareBtn"') || !html.includes('id="receiptSaveBtn"') || !html.includes('id="receiptCloseBtn"')) throw new Error('Transaction receipt share/gallery/close actions missing');
+if (html.includes('id="receiptPrintBtn"') || html.includes('id="receiptArchiveBtn"')) throw new Error('Receipt must not expose print or document-archive actions');
+if (html.includes('id="docViewPrintBtn"') || html.includes('id="docViewDeleteBtn"') || !html.includes('id="docViewShareBtn"') || !html.includes('id="docViewSaveBtn"') || !html.includes('id="docViewCloseActionBtn"')) throw new Error('Document viewer must expose share/save/close only; deletion belongs in archive list');
+if (!all.includes('function normalizeBackupPayload(input)') || !all.includes('function validateBackupPayload(payload, fileName)')) throw new Error('Legacy backup normalization and integrity validation missing');
 if (!all.includes('async function syncNativeReminders()') || !all.includes('requestExactAlarmPermission') || !all.includes('requestNotificationPermission')) throw new Error('Native background reminder scheduling is missing');
 const lowPrintStart = all.indexOf('function printLowStock(){');
 const lowPrintEnd = all.indexOf('// ============ نمایش/بستن لیست کالاها', lowPrintStart);
@@ -67,6 +70,7 @@ if (!html.includes("applyLanguage('fa', false)")) throw new Error('Persian langu
 if (!html.includes('chooseAutoBackupFolderBtn') || !html.includes('writeAutoBackup')) throw new Error('Automatic backup folder UI/desktop bridge missing');
 const nativePlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
 if (!nativePlugin.includes('ACTION_OPEN_DOCUMENT_TREE') || !nativePlugin.includes('takePersistableUriPermission') || !nativePlugin.includes('saveAutoBackup')) throw new Error('Android persistent automatic-backup folder support missing');
+if (!nativePlugin.includes('saveImageToGallery') || !nativePlugin.includes('MediaStore.Images.Media.RELATIVE_PATH') || !nativePlugin.includes('shareFile') || !nativePlugin.includes('FileProvider') || !nativePlugin.includes('shareText')) throw new Error('Android gallery save or native Sharesheet bridge missing');
 if (!fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('chooseAutoBackupFolder') || !fs.readFileSync(path.join(__dirname, '../desktop/preload.cjs'), 'utf8').includes('writeAutoBackup')) throw new Error('Desktop automatic-backup folder bridge missing');
 
 const repairScript = fs.readFileSync(path.join(__dirname, '../repair-license-key.cjs'), 'utf8');
@@ -94,12 +98,24 @@ const reminderPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/Re
 if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('SCHEDULE_EXACT_ALARM')) throw new Error('Exact background reminder scheduling is incomplete');
 const reminderService = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmService.java'), 'utf8');
 if (!reminderService.includes('خاموش کردن زنگ') || !reminderService.includes('ToneGenerator')) throw new Error('Alarm sound/stop action is missing');
+if (!reminderService.includes('setFullScreenIntent') || !reminderService.includes('STOP_REMINDER_SOUND') || !reminderService.includes('CLOSE_REMINDER')) throw new Error('Full-screen reminder and independent sound-stop controls missing');
+const reminderActivity = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderActivity.java'), 'utf8');
+if (!reminderActivity.includes('خاموش کردن زنگ') || !reminderActivity.includes('بستن یادآوری و بازگشت به برنامه') || !reminderActivity.includes('STOP_REMINDER_SOUND')) throw new Error('Native reminder activity controls missing');
+const androidPrep = fs.readFileSync(path.join(__dirname, '../tools/prepare-android-native.cjs'), 'utf8');
+if (!androidPrep.includes('ReminderActivity.java') || !androidPrep.includes('USE_FULL_SCREEN_INTENT') || !androidPrep.includes('FileProvider') || !fs.existsSync(path.join(__dirname, '../tools/android/file_paths.xml'))) throw new Error('Android manifest/activity/file-share preparation missing');
 if (fs.existsSync(path.join(__dirname, '../web/backup-saver-bridge.js'))) { const builtBridge = fs.readFileSync(path.join(__dirname, '../web/backup-saver-bridge.js'), 'utf8'); if (!builtBridge.includes('BackupSaver')) throw new Error('Built Capacitor JavaScript bridge is invalid'); }
 if (!html.includes('if(saved){') || !html.includes('محل ذخیره را دوباره انتخاب کنید')) throw new Error('Backup dialog must remain open until save is confirmed');
 const androidPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
 if (!androidPlugin.includes('ACTION_CREATE_DOCUMENT') || !androidPlugin.includes('openOutputStream') || !androidPlugin.includes('exitApp') || !androidPlugin.includes('bytesWritten')) throw new Error('Android native save dialog bridge incomplete');
 if (!androidPlugin.includes('finishAndRemoveTask')) throw new Error('Android native task exit behavior missing');
-const androidPrep = fs.readFileSync(path.join(__dirname, '../tools/prepare-android-native.cjs'), 'utf8');
+if (!androidPlugin.includes('public void saveImageToGallery(PluginCall call)') || !androidPlugin.includes('galleryPermissionResult') || !androidPlugin.includes('MediaStore.Images.Media.EXTERNAL_CONTENT_URI') || !androidPlugin.includes('RELATIVE_PATH') || !androidPlugin.includes('bytesWritten')) throw new Error('Direct Android gallery image saving is incomplete');
+if (!all.includes("typeof window.BackupSaver.saveImageToGallery!=='function'") || !all.includes("mimeType:'image/png'") || !all.includes("!res.uri")) throw new Error('Receipt must require confirmed native gallery save on Android');
+if (!reminderPlugin.includes('requestFullScreenIntentPermission') || !reminderPlugin.includes('canUseFullScreenIntent')) throw new Error('Android full-screen reminder permission flow missing');
+if (!reminderPlugin.includes('public void pickSound(PluginCall call)') || !reminderPlugin.includes('ACTION_RINGTONE_PICKER') || !reminderPlugin.includes('takePersistableUriPermission') || !reminderPlugin.includes('putString("sound_uri"')) throw new Error('Native ringtone selection/persistence is incomplete');
+if (!reminderPlugin.includes('putString(id+".sound",soundUri)') || !reminderPlugin.includes('putExtra("soundUri",soundUri)')) throw new Error('Selected ringtone is not attached to scheduled alarms');
+if (!reminderService.includes('MediaPlayer') || !reminderService.includes('setLooping(true)') || !reminderService.includes('startChosenSound') || !reminderService.includes('stopSoundOnly()')) throw new Error('Selected ringtone playback/stop behavior is incomplete');
+const reminderReceiver = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmReceiver.java'), 'utf8');
+if (!reminderReceiver.includes('soundUri')) throw new Error('Selected ringtone is not restored after reboot');
 if (!androidPrep.includes('registerPlugin(BackupSaverPlugin.class)')) throw new Error('Android native plugin registration missing');
 const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
@@ -165,11 +181,30 @@ async function cryptographicChecks() {
   const encrypted = await backupCtx.encryptData(original, 'test-password-strong');
   const restored = await backupCtx.decryptData(encrypted, 'test-password-strong');
   if (Buffer.from(restored).compare(Buffer.from(original)) !== 0) throw new Error('Encrypted backup roundtrip failed');
+  const legacyV1 = new Uint8Array(encrypted); legacyV1[0] = 1;
+  const restoredV1 = await backupCtx.decryptData(legacyV1, 'test-password-strong');
+  if (Buffer.from(restoredV1).compare(Buffer.from(original)) !== 0) throw new Error('Legacy encrypted backup v1 compatibility failed');
   let wrongPasswordRejected = false;
   try { await backupCtx.decryptData(encrypted, 'wrong-password'); } catch (_) { wrongPasswordRejected = true; }
   if (!wrongPasswordRejected) throw new Error('Wrong backup password accepted');
 }
 
+const normalizerStart = html.indexOf('function normalizeBackupPayload(input)');
+const normalizerEnd = html.indexOf('\nfunction encRestoreOpen()', normalizerStart);
+if (normalizerStart < 0 || normalizerEnd < 0) throw new Error('Backup compatibility helper section missing');
+const backupCtx = {};
+vm.createContext(backupCtx);
+vm.runInContext(html.slice(normalizerStart, normalizerEnd), backupCtx);
+const legacyDb = {schema: 8, accounts:[{id:'old-a',name:'حساب قدیمی'}], trans:[{id:1}], documents:[]};
+const legacyDirect = backupCtx.validateBackupPayload(backupCtx.normalizeBackupPayload(legacyDb), 'legacy-direct.json');
+if (legacyDirect.data.accounts[0].id !== 'old-a') throw new Error('Legacy direct JSON backup was not normalized');
+const legacyWrapped = backupCtx.validateBackupPayload(backupCtx.normalizeBackupPayload({version:1,data:JSON.stringify(legacyDb),docFiles:{}}), 'legacy-wrapped.json');
+if (legacyWrapped.data.accounts[0].name !== 'حساب قدیمی') throw new Error('Legacy JSON-string data wrapper was not normalized');
+const nested = backupCtx.validateBackupPayload(backupCtx.normalizeBackupPayload({payload:{data:legacyDb},attachments:{'doc-1':'data:application/pdf;base64,AA=='}}), 'legacy-nested.json');
+if (!nested.docFiles['doc-1']) throw new Error('Legacy attachment map was not retained');
+const continuation = backupCtx.validateBackupPayload(backupCtx.normalizeBackupPayload({version:2,partInfo:{current:2,total:2,partId:'test'},data:null,docFiles:{'doc-2':'data:image/png;base64,AA=='}}), 'part-two.hesab');
+if (!continuation.partInfo || continuation.partInfo.current !== 2) throw new Error('Multi-part backup continuation was not retained');
+
 cryptographicChecks().then(() => {
-  console.log(JSON.stringify({ result: 'PASS', inlineScripts: scripts.length, uniqueHtmlIds: ids.length, duplicateIds: 0, trialDays: 90, signedLicenseVerification: 'pass (valid accepted, tampered rejected)', licenseKeyRepair: 'pass (public key derived locally; private key not copied)', encryptedBackup: 'pass (AES-GCM/PBKDF2 roundtrip; wrong password rejected)', documentArchive: 'present', rtl: true, manifest: 'valid', serviceWorker: 'syntax valid' }, null, 2));
+  console.log(JSON.stringify({ result: 'PASS', inlineScripts: scripts.length, uniqueHtmlIds: ids.length, duplicateIds: 0, trialDays: 90, signedLicenseVerification: 'pass (valid accepted, tampered rejected)', licenseKeyRepair: 'pass (public key derived locally; private key not copied)', encryptedBackup: 'pass (AES-GCM/PBKDF2 v1/v2; wrong password rejected)', documentArchive: 'present', legacyBackupNormalization: 'pass (direct JSON, wrapped JSON, nested payload, multipart continuation)', nativeGalleryAndSharesheet: 'source guards pass; Android build/device test pending', reminderSoundAndFullScreen: 'source guards pass; Android build/device test pending', rtl: true, manifest: 'valid', serviceWorker: 'syntax valid' }, null, 2));
 }).catch(error => { console.error(error); process.exit(1); });
