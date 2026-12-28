@@ -275,7 +275,7 @@ public class ReminderAlarmPlugin extends Plugin {
                 editor.putLong(id + ".at", at)
                     .putString(id + ".title", title)
                     .putString(id + ".body", body)
-                    .putString(id + ".sound", soundUri);
+                    .putString(id+".sound",soundUri);
 
                 Intent intent = new Intent(context, ReminderAlarmReceiver.class)
                     .setAction(ACTION_REMINDER)
@@ -283,7 +283,7 @@ public class ReminderAlarmPlugin extends Plugin {
                 intent.putExtra("id", id);
                 intent.putExtra("title", title);
                 intent.putExtra("body", body);
-                intent.putExtra("soundUri", soundUri);
+                intent.putExtra("soundUri",soundUri);
 
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
