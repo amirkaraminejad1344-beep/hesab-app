@@ -380,6 +380,7 @@
         <div><div class="filterLabel">ساعت</div><input id="noteTime" type="time" value="12:00"></div>
       </div>
       <div class="filterLabel">متن</div><textarea id="noteBody" placeholder="متن یادداشت..."></textarea>
+      <button class="sec" type="button" id="chooseReminderSoundBtn" style="margin-top:6px">🔔 انتخاب صدای یادآوری</button><div class="mut" id="reminderSoundLabel" style="font-size:11px;margin-top:4px">صدای پیش‌فرض گوشی</div>
       <button id="addNoteBtn" style="margin-top:6px">💾 ذخیره یادداشت</button>
     </div>
     <div class="card">
@@ -397,7 +398,7 @@
     <div class="card">
       <h3>📊 انتخاب گزارش</h3>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
-        <button class="report-tab-btn active" data-report-tab="expense">📉 گزارش هزینه</button>
+        <button class="report-tab-btn" data-report-tab="expense">📉 گزارش هزینه</button>
         <button class="report-tab-btn" data-report-tab="income">📈 گزارش درآمد</button>
         <button class="report-tab-btn" data-report-tab="party">👥 گزارش طرف‌ها</button>
         <button class="report-tab-btn" data-report-tab="cash">💵 گردش حساب</button>
@@ -417,7 +418,7 @@
       </div>
     </div>
 
-    <div class="card report-section" data-report-section="expense">
+    <div class="card report-section" data-report-section="expense" style="display:none">
       <div class="report-card-head">
         <h3>📉 گزارش هزینه</h3>
         <div>
@@ -975,9 +976,9 @@
     <div id="docViewBody" style="flex:1;overflow:auto;text-align:center;margin-bottom:10px"></div>
     <div class="actions" style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="sec" id="docViewShareBtn" style="flex:1">📤 اشتراک</button>
-      <button class="sec" id="docViewPrintBtn" style="flex:1">🖨️ پرینت</button>
+      
       <button class="sec" id="docViewSaveBtn" style="flex:1">💾 ذخیره در گوشی/رایانه</button>
-      <button class="del" id="docViewDeleteBtn" style="flex:1">🗑️ حذف</button>
+      <button class="sec" id="docViewCloseActionBtn" style="flex:1">بستن</button>
     </div>
   </div>
 </div>
@@ -1649,30 +1650,40 @@ function setupReceiptFor(prefix, onAdd){
   if(fI) fI.addEventListener('change', () => handle(fI));
 }
 
+let currentReceiptContext = null;
 function viewReceiptModal(id){
-  let t = DB.data.trans.find(x => x.id === id);
-  if(!t || !t.receipts || !t.receipts.length){ toast('سندی برای این تراکنش ثبت نشده است'); return; }
-  if(t.receipts.length === 1){
-    let r = t.receipts[0];
-    if((r.type||'').startsWith('image/')){ $('imgViewImg').src = r.data; $('imgViewBg').classList.add('show'); }
-    else { let a = document.createElement('a'); a.href = r.data; a.download = r.name || 'receipt'; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove(); }
-    return;
-  }
-  let list = t.receipts.map((r, i) => `<div style="padding:8px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name || ('رسید ' + (i+1)))}</span><button class="sec mini" data-open="${i}">باز کردن</button></div>`).join('');
-  let w = window.open('', '_blank');
-  if(!w){ toast('پاپ‌آپ را آزاد کنید'); return; }
-  w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>رسیدها</title><style>body{font-family:sans-serif;padding:16px}button{padding:6px 12px;cursor:pointer}</style></head><body><h3>رسیدهای این تراکنش:</h3>${list}</body></html>`);
-  w.document.close();
-  w.document.querySelectorAll('[data-open]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      let idx = +btn.getAttribute('data-open');
-      let r = t.receipts[idx];
-      if(!r) return;
-      if((r.type||'').startsWith('image/')){ w.document.body.innerHTML = `<img src="${r.data}" style="max-width:100%">`; }
-      else { let a = w.document.createElement('a'); a.href = r.data; a.download = r.name || 'receipt'; a.click(); }
-    });
+  const t=DB.data.trans.find(x=>x.id===id);
+  if(!t || !t.receipts || !t.receipts.length){toast('سندی برای این تراکنش ثبت نشده است');return;}
+  currentReceiptContext={transId:id,index:0};
+  const bg=$('imgViewBg');
+  bg.innerHTML=`<div class="modal" style="max-width:94vw;max-height:92vh;padding:10px"><h4>🧾 رسید تراکنش</h4><div id="transReceiptContent" style="max-height:62vh;overflow:auto"></div><div id="transReceiptActions" class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><button class="sec" id="receiptShareBtn">📤 اشتراک‌گذاری</button><button class="sec" id="receiptSaveBtn">🖼️ افزودن به گالری</button><button class="sec" id="receiptCloseBtn">بستن</button></div></div>`;
+  bg.classList.add('show');
+  const content=$('transReceiptContent');
+  content.innerHTML=t.receipts.map((r,i)=>`<div style="padding:8px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center"><button class="sec mini" data-receipt-select="${i}">${esc(r.name||('مدرک '+(i+1)))}</button><span class="mut">${esc(r.type||'فایل')}</span></div>`).join('')+'<div id="transReceiptPreview" style="padding:8px;text-align:center"></div>';
+  content.querySelectorAll('[data-receipt-select]').forEach(b=>b.addEventListener('click',()=>{currentReceiptContext.index=+b.dataset.receiptSelect;renderReceiptPreview();}));
+  $('receiptShareBtn').onclick=shareCurrentReceipt; $('receiptSaveBtn').onclick=saveCurrentReceipt; $('receiptCloseBtn').onclick=()=>bg.classList.remove('show');
+  renderReceiptPreview();
+}
+function getCurrentReceipt(){if(!currentReceiptContext)return null;const t=DB.data.trans.find(x=>x.id===currentReceiptContext.transId);return t&&t.receipts?{t,r:t.receipts[currentReceiptContext.index]}:null;}
+function renderReceiptPreview(){const x=getCurrentReceipt(),el=$('transReceiptPreview');if(!x||!el)return;const r=x.r;if((r.type||'').startsWith('image/'))el.innerHTML=`<img src="${r.data}" style="max-width:100%;max-height:55vh;object-fit:contain">`;else if(r.type==='application/pdf')el.innerHTML=`<iframe src="${r.data}" style="width:100%;height:55vh;border:0;background:white"></iframe>`;else el.innerHTML=`<div style="padding:24px">📎 ${esc(r.name||'فایل پیوست')}<br><a href="${r.data}" download="${esc(r.name||'receipt')}">دریافت فایل</a></div>`;}
+function receiptBlob(r){const parts=String(r.data||'').split(',');const mime=(String(r.data||'').match(/^data:([^;]+)/)||[])[1]||r.type||'application/octet-stream';const raw=atob(parts.length>1?parts[1]:parts[0]);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:mime});}
+function buildReceiptPngBlob(x){
+  return new Promise((resolve,reject)=>{
+    try{
+      const t=x.t, c=document.createElement('canvas'); c.width=900; c.height=620;
+      const ctx=c.getContext('2d'); if(!ctx) return reject(new Error('ساخت تصویر رسید ممکن نشد'));
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#1d6b54';ctx.lineWidth=5;ctx.strokeRect(18,18,864,584);
+      ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#164e3b';ctx.font='bold 38px Tahoma';ctx.fillText('رسید حسابداری خانواده',450,92);
+      ctx.fillStyle='#222';ctx.font='28px Tahoma';
+      const rows=[['نوع تراکنش',t.type==='in'?'دریافتی':'پرداختی'],['مبلغ',fmt(t.amount)],['تاریخ',t.dateJ||''],['طرف حساب',t.party||t.person||'—'],['شرح',t.note||'—'],['حساب',((DB.data.accounts||[]).find(a=>a.id===t.acct)||{}).name||'']];
+      let y=175; for(const [k,v] of rows){ctx.textAlign='right';ctx.fillStyle='#555';ctx.fillText(k,810,y);ctx.textAlign='left';ctx.fillStyle='#111';let val=String(v||'—');ctx.fillText(val.length>42?val.slice(0,42)+'…':val,90,y);ctx.strokeStyle='#ddd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(75,y+24);ctx.lineTo(825,y+24);ctx.stroke();y+=65;}
+      ctx.textAlign='center';ctx.fillStyle='#777';ctx.font='20px Tahoma';ctx.fillText('این تصویر توسط برنامه حسابداری خانواده ایجاد شده است',450,555);
+      c.toBlob(b=>b?resolve(b):reject(new Error('تبدیل رسید به تصویر ناموفق بود')),'image/png');
+    }catch(e){reject(e);}
   });
 }
+async function shareCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x),f=new File([b],`receipt-${x.t.id||Date.now()}.png`,{type:'image/png'});if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[f]}))throw new Error('اشتراک‌گذاری فایل تصویری در این دستگاه پشتیبانی نمی‌شود');await navigator.share({files:[f],title:'رسید تراکنش'});}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری رسید انجام نشد: '+(e.message||''));}}
+async function saveCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x);const data='data:image/png;base64,'+await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(b);});if(window.BackupSaver&&isAndroidCapacitor()&&window.BackupSaver.saveImageToGallery){const res=await window.BackupSaver.saveImageToGallery({name:`receipt-${x.t.id||Date.now()}.png`,dataBase64:data});if(!res||!res.saved)throw new Error('ذخیره در گالری تأیید نشد');toast('رسید در گالری تصاویر ذخیره شد');}else{const ok=await saveBackupBlob(b,`receipt-${x.t.id||Date.now()}.png`,'image/png');if(!ok)throw new Error('ذخیره تصویر تأیید نشد');toast('تصویر رسید ذخیره شد');}}catch(e){toast('ذخیره رسید ناموفق بود: '+(e.message||''));}}
 
 // ============ Share Target ============
 window.addEventListener('load', async () => {
@@ -1753,6 +1764,11 @@ function renderSum(){
 // ============ رندر تراکنش‌ها ============
 let listFilter = null;
 function inListRange(d){ if(!listFilter) return false; if(!isValidJ(d)) return false; if(listFilter.fromJ && cmpDate(d, listFilter.fromJ) < 0) return false; if(listFilter.toJ && cmpDate(d, listFilter.toJ) > 0) return false; return true; }
+function transactionText(t){const acc=DB.data.accounts.find(a=>a.id===t.acct);return `حساب خانواده\n${acc?acc.name:''}\nنوع: ${transTypeLabel(t)}\nتاریخ: ${t.dateJ||''}\nدسته: ${t.cat||''}${t.subcat?' / '+t.subcat:''}\nمبلغ: ${fmt(t.amount)}\nتوضیحات: ${t.note||'—'}\nتعداد مدارک پیوست: ${(t.receipts||[]).length}`;}
+function printTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;const w=window.open('','_blank');if(!w){toast('اجازه بازشدن پنجره چاپ را بدهید');return;}w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>جزئیات تراکنش</title><style>body{font:16px Tahoma;padding:30px;line-height:2}h2{color:#2456a6}table{width:100%;border-collapse:collapse}td{border:1px solid #bbb;padding:10px}</style></head><body><h2>حساب خانواده — رسید تراکنش</h2><table>${transactionText(t).split('\n').slice(1).map(line=>{const i=line.indexOf(':');return `<tr><td>${esc(i<0?line:line.slice(0,i))}</td><td>${esc(i<0?'':line.slice(i+1).trim())}</td></tr>`}).join('')}</table><p>تاریخ تهیه: ${todayJ()}</p><div style="text-align:center;margin-top:20px"><button onclick="window.print()">چاپ / ذخیره PDF</button> <button onclick="window.close()">انصراف و بازگشت</button></div></body></html>`);w.document.close();}
+async function shareTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;const text=transactionText(t);try{if(navigator.share)await navigator.share({title:'تراکنش حساب خانواده',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);toast('متن تراکنش کپی شد');return;}else{toast(text);return;}toast('اشتراک‌گذاری انجام شد');}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری انجام نشد');}}
+async function saveTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;try{const b=new Blob([transactionText(t)],{type:'text/plain;charset=utf-8'});const ok=await saveBackupBlob(b,'transaction-'+id+'.txt','text/plain');toast(ok?'جزئیات تراکنش ذخیره شد':'دانلود آغاز شد؛ محل ذخیره را بررسی کنید');}catch(e){toast('ذخیره تراکنش انجام نشد: '+(e.message||''));}}
+
 function renderTrans(){
   let card = $('transListCard'); if(!card) return;
   if(!listFilter){ card.style.display = 'none'; return; }
@@ -1767,11 +1783,14 @@ function renderTrans(){
     let noteHtml = t.note ? `<div class="noteTxt">📝 ${esc(t.note)}</div>` : '';
     let catHtml = t.partyId ? '' : `<b>${esc(t.cat||'—')}</b>`;
     let receiptBtn = (t.receipts && t.receipts.length) ? `<button class="sec mini" data-view-receipt="${t.id}" title="مشاهده اسناد (${t.receipts.length})">🧾 ${t.receipts.length}</button>` : '';
-    return `<div class="transCard"><div class="top"><div><div><span class="tag ${isIn?'in':'out'}">${transTypeLabel(t)}</span> ${catHtml}</div>${subHtml}<div class="meta">${t.dateJ}</div></div><div class="amt ${isIn?'pos':'neg'}">${isIn?'+':'−'}${fmt(t.amount)}</div></div>${noteHtml}<div class="buttons">${receiptBtn}<button class="sec mini" data-edit="${t.id}">✏️</button><button class="del" data-del="${t.id}">🗑️</button></div></div>`;
+    return `<div class="transCard"><div class="top"><div><div><span class="tag ${isIn?'in':'out'}">${transTypeLabel(t)}</span> ${catHtml}</div>${subHtml}<div class="meta">${t.dateJ}</div></div><div class="amt ${isIn?'pos':'neg'}">${isIn?'+':'−'}${fmt(t.amount)}</div></div>${noteHtml}<div class="buttons">${receiptBtn}<button class="sec mini" data-trans-print="${t.id}" title="چاپ تراکنش">🖨️</button><button class="sec mini" data-trans-share="${t.id}" title="اشتراک‌گذاری تراکنش">📤</button><button class="sec mini" data-trans-save="${t.id}" title="ذخیره تراکنش">💾</button><button class="sec mini" data-edit="${t.id}">✏️</button><button class="del" data-del="${t.id}">🗑️</button></div></div>`;
   }).join('');
   el.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openEditTrans(+b.getAttribute('data-edit'))));
   el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => delTrans(+b.getAttribute('data-del'))));
   el.querySelectorAll('[data-view-receipt]').forEach(b => b.addEventListener('click', () => viewReceiptModal(+b.getAttribute('data-view-receipt'))));
+  el.querySelectorAll('[data-trans-print]').forEach(b => b.addEventListener('click', () => printTransaction(+b.getAttribute('data-trans-print'))));
+  el.querySelectorAll('[data-trans-share]').forEach(b => b.addEventListener('click', () => shareTransaction(+b.getAttribute('data-trans-share'))));
+  el.querySelectorAll('[data-trans-save]').forEach(b => b.addEventListener('click', () => saveTransaction(+b.getAttribute('data-trans-save'))));
 }
 
 // ============ رندر انبار ============
@@ -1885,6 +1904,8 @@ async function renderDocs(){
   let filterOwner = ($('docFilterOwner') && $('docFilterOwner').value) || '';
   let filterSubcat = ($('docFilterSubcat') && $('docFilterSubcat').value) || '';
   let list = (DB.data.documents||[]).slice();
+
+  if(!q && !filterCat && !filterOwner && !filterSubcat){ el.innerHTML = '<div class="mut" style="text-align:center;padding:20px">برای مشاهده مدارک، حداقل یکی از فیلترهای دسته، زیردسته یا صاحب مدرک را انتخاب کنید.</div>'; return; }
 
   if(q) list = list.filter(d =>
     (d.name||'').toLowerCase().includes(q) ||
@@ -2065,7 +2086,7 @@ function renderNotes(){
     e.stopPropagation(); if(!safeConfirm('حذف یادداشت؟')) return;
     let id=b.getAttribute('data-ndel'); DB.data.notes = DB.data.notes.filter(n => String(n.id) !== id);
     if(String($('addNoteBtn').dataset.editing||'')===id){ delete $('addNoteBtn').dataset.editing; $('addNoteBtn').textContent='💾 ذخیره یادداشت'; $('noteSubject').value=''; $('noteBody').value=''; setDateBtn('noteDateBtn',todayJ()); }
-    await DB.save(); renderNotes(); toast('یادداشت حذف شد');
+    await DB.save(); renderNotes(); scheduleNoteReminderCheck(); toast('یادداشت حذف شد');
   }));
 }
 function startInlineNoteEdit(id){
@@ -2109,7 +2130,7 @@ async function renderAll(){
   try{ renderLicenseStatus(); }catch(e){ console.error(e); }
   try{ updateFilterPreview(); }catch(e){ console.error(e); }
   try{ updateAutoBackupUI(); }catch(e){ console.error(e); }
-  try{ renderNotes(); }catch(e){ console.error(e); }
+  try{ renderNotes(); const sl=$('reminderSoundLabel'); if(sl)sl.textContent=(DB.data.ui&&DB.data.ui.reminderSoundUri)?'صدای انتخاب‌شده از گوشی':'صدای پیش‌فرض گوشی'; }catch(e){ console.error(e); }
   try{ scheduleNoteReminderCheck(); }catch(e){ console.error(e); }
   try{ updateCloudStatus(); }catch(e){ console.error(e); }
   try{ renderDocCategoryOptions(); }catch(e){ console.error(e); }
@@ -2463,17 +2484,38 @@ async function addOrUpdateNote(){
   let editingId = $('addNoteBtn').dataset.editing;
   if(editingId){ let n = DB.data.notes.find(x => String(x.id) === editingId); if(n){ n.subject = subj; n.body = body; n.date = date; n.time = time; n.updatedAt = Date.now(); delete n.remindedAt; } delete $('addNoteBtn').dataset.editing; $('addNoteBtn').textContent = '💾 ذخیره یادداشت'; }
   else { DB.data.notes.push({id:'n'+Date.now(), subject:subj, body, date, time, createdAt: Date.now(), remindedAt:0}); }
-  if('Notification' in window && Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(e){} }
+  if(!isAndroidCapacitor() && 'Notification' in window && Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(e){} }
   await DB.save(); $('noteSubject').value = ''; $('noteBody').value = ''; $('noteTime').value = '12:00';
-  setDateBtn('noteDateBtn', todayJ()); renderNotes(); scheduleNoteReminderCheck(); toast(editingId ? 'یادداشت ویرایش شد' : 'یادداشت ثبت شد');
+  setDateBtn('noteDateBtn', todayJ()); renderNotes(); scheduleNoteReminderCheck();
+  if(window.ReminderAlarm && isAndroidCapacitor()){ try{ const perm=await window.ReminderAlarm.requestExactAlarmPermission(); if(!perm || !perm.settingsOpened) await requestNativeNotificationPermission(); }catch(e){ console.warn(e); } await syncNativeReminders(); }
+  toast(editingId ? 'یادداشت ویرایش شد' : 'یادداشت ثبت شد');
 }
 let noteReminderTimer = null;
+let nativeReminderSyncBusy = false;
+let nativeNotificationPermissionAsked = false;
 function noteReminderTimestamp(n){
   try{ let [jy,jm,jd] = String(n.date||'').split('/').map(Number); let [gy,gm,gd] = jToG(jy,jm,jd); let [hh,mm] = String(n.time||'12:00').split(':').map(Number); return new Date(gy,gm-1,gd,hh||0,mm||0,0,0).getTime(); }catch(e){ return 0; }
 }
+async function selectReminderSound(){
+  if(!window.ReminderAlarm || !isAndroidCapacitor()){toast('انتخاب زنگ از صداهای گوشی در نسخه اندروید در دسترس است');return;}
+  try{const r=await window.ReminderAlarm.pickSound();if(r&&r.soundUri){DB.data.ui=DB.data.ui||{};DB.data.ui.reminderSoundUri=r.soundUri;await DB.save();const l=$('reminderSoundLabel');if(l)l.textContent=r.title||'صدای انتخاب‌شده از گوشی';toast('صدای یادآوری ذخیره شد');await syncNativeReminders();}}catch(e){if(e.message)toast('انتخاب صدا انجام نشد: '+e.message);}
+}
+async function syncNativeReminders(){
+  if(nativeReminderSyncBusy || !window.ReminderAlarm || !isAndroidCapacitor()) return;
+  nativeReminderSyncBusy=true;
+  try{
+    const reminders=(DB.data.notes||[]).filter(n=>!n.remindedAt).map(n=>({id:String(n.id),at:noteReminderTimestamp(n),title:n.subject||'یادآوری حساب خانواده',body:n.body||'زمان یادداشت فرا رسیده است',soundUri:(DB.data.ui||{}).reminderSoundUri||''})).filter(n=>n.at>Date.now());
+    await window.ReminderAlarm.schedule({reminders});
+  }catch(e){console.warn('Native reminder scheduling:',e);toast('برای زنگ هنگام بسته‌بودن برنامه، اجازه «هشدار دقیق» را در تنظیمات اندروید فعال کنید.');}
+  finally{nativeReminderSyncBusy=false;}
+}
 function openReminderNote(id){ goToTab('notebook'); editNote(String(id)); }
+async function requestNativeNotificationPermission(){if(nativeNotificationPermissionAsked||!window.ReminderAlarm)return;nativeNotificationPermissionAsked=true;try{await window.ReminderAlarm.requestNotificationPermission();}catch(e){console.warn(e);}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){requestNativeNotificationPermission();syncNativeReminders();}});
+window.addEventListener('pageshow',()=>syncNativeReminders());
 function scheduleNoteReminderCheck(){
   if(noteReminderTimer) clearInterval(noteReminderTimer);
+  syncNativeReminders();
   noteReminderTimer = setInterval(async () => {
     let now = Date.now(), changed = false;
     for(const n of (DB.data.notes||[])){
@@ -2483,7 +2525,7 @@ function scheduleNoteReminderCheck(){
         try{ if('Notification' in window && Notification.permission === 'granted'){ let notice = new Notification(n.subject || 'یادآوری حساب خانواده', {body:n.body || 'زمان یادداشت فرا رسیده است', tag:'family-note-'+n.id}); notice.onclick = () => { window.focus(); openReminderNote(n.id); notice.close(); }; } else toast('⏰ یادآوری: '+(n.subject||n.body||'یادداشت')); }catch(e){ toast('⏰ یادآوری: '+(n.subject||'یادداشت')); }
       }
     }
-    if(changed) await DB.save();
+    if(changed){ await DB.save(); syncNativeReminders(); }
   }, 15000);
 }
 
@@ -2528,11 +2570,14 @@ function renderCategoryDetailBody(){
   let total = list.reduce((s,t) => s + t.amount, 0);
   el.innerHTML = `<div class="reportHint">${faNum(list.length)} تراکنش · جمع: ${fmt(total)}</div>` + list.map(t => {
     let receiptBtn = (t.receipts && t.receipts.length) ? `<button class="sec mini" data-cat-view-receipt="${t.id}" title="اسناد">🧾 ${t.receipts.length}</button>` : '';
-    return `<div class="transCard" style="margin-bottom:6px"><div class="top"><div><div>${esc(t.subcat||'—')} · ${esc(t.dateJ)}</div>${t.note ? '<div class="meta">📝 '+esc(t.note)+'</div>' : ''}</div><div class="amt ${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'−'}${fmt(t.amount)}</div></div><div class="buttons">${receiptBtn}<button class="sec mini" data-cat-detail-edit="${t.id}">✏️</button><button class="del" data-cat-detail-del="${t.id}">🗑️</button></div></div>`;
+    return `<div class="transCard" style="margin-bottom:6px"><div class="top"><div><div>${esc(t.subcat||'—')} · ${esc(t.dateJ)}</div>${t.note ? '<div class="meta">📝 '+esc(t.note)+'</div>' : ''}</div><div class="amt ${t.type==='in'?'pos':'neg'}">${t.type==='in'?'+':'−'}${fmt(t.amount)}</div></div><div class="buttons">${receiptBtn}<button class="sec mini" data-cat-trans-print="${t.id}">🖨️</button><button class="sec mini" data-cat-trans-share="${t.id}">📤</button><button class="sec mini" data-cat-trans-save="${t.id}">💾</button><button class="sec mini" data-cat-detail-edit="${t.id}">✏️</button><button class="del" data-cat-detail-del="${t.id}">🗑️</button></div></div>`;
   }).join('');
   el.querySelectorAll('[data-cat-detail-edit]').forEach(b => b.addEventListener('click', () => { let id = +b.getAttribute('data-cat-detail-edit'); $('catDetailBg').classList.remove('show'); openEditTrans(id); }));
   el.querySelectorAll('[data-cat-detail-del]').forEach(b => b.addEventListener('click', async () => { let id = +b.getAttribute('data-cat-detail-del'); if(!safeConfirm('حذف این تراکنش؟')) return; const old=DB.data.trans.slice(); DB.data.trans = DB.data.trans.filter(t => t.id !== id); try { await DB.save(); await renderAll(); renderCategoryDetailBody(); toast('تراکنش حذف شد'); } catch(err) { DB.data.trans=old; console.error('delete transaction failed',err); toast('حذف انجام نشد؛ اطلاعات قبلی حفظ شد'); } }));
   el.querySelectorAll('[data-cat-view-receipt]').forEach(b => b.addEventListener('click', () => viewReceiptModal(+b.getAttribute('data-cat-view-receipt'))));
+  el.querySelectorAll('[data-cat-trans-print]').forEach(b => b.addEventListener('click',()=>printTransaction(+b.dataset.catTransPrint)));
+  el.querySelectorAll('[data-cat-trans-share]').forEach(b => b.addEventListener('click',()=>shareTransaction(+b.dataset.catTransShare)));
+  el.querySelectorAll('[data-cat-trans-save]').forEach(b => b.addEventListener('click',()=>saveTransaction(+b.dataset.catTransSave)));
 }
 async function catDetailRename(){
   if(!catDetailCtx) return;
@@ -2594,11 +2639,14 @@ function renderPartyDetailBody(){
   el.innerHTML = `<div class="reportHint">${faNum(list.length)} تراکنش · دریافت: ${fmt(totalIn)} · پرداخت: ${fmt(totalOut)} · خالص: ${fmt(net)}</div>` + list.map(t => {
     let isIn = t.type === 'in';
     let receiptBtn = (t.receipts && t.receipts.length) ? `<button class="sec mini" data-party-view-receipt="${t.id}" title="اسناد">🧾 ${t.receipts.length}</button>` : '';
-    return `<div class="transCard" style="margin-bottom:6px"><div class="top"><div><div><span class="tag ${isIn?'in':'out'}">${isIn?'دریافت':'پرداخت'}</span> ${esc(t.dateJ)}</div>${t.note ? '<div class="meta">📝 '+esc(t.note)+'</div>' : ''}</div><div class="amt ${isIn?'pos':'neg'}">${isIn?'+':'−'}${fmt(t.amount)}</div></div><div class="buttons">${receiptBtn}<button class="sec mini" data-party-edit="${t.id}">✏️</button><button class="del" data-party-del="${t.id}">🗑️</button></div></div>`;
+    return `<div class="transCard" style="margin-bottom:6px"><div class="top"><div><div><span class="tag ${isIn?'in':'out'}">${isIn?'دریافت':'پرداخت'}</span> ${esc(t.dateJ)}</div>${t.note ? '<div class="meta">📝 '+esc(t.note)+'</div>' : ''}</div><div class="amt ${isIn?'pos':'neg'}">${isIn?'+':'−'}${fmt(t.amount)}</div></div><div class="buttons">${receiptBtn}<button class="sec mini" data-party-trans-print="${t.id}">🖨️</button><button class="sec mini" data-party-trans-share="${t.id}">📤</button><button class="sec mini" data-party-trans-save="${t.id}">💾</button><button class="sec mini" data-party-edit="${t.id}">✏️</button><button class="del" data-party-del="${t.id}">🗑️</button></div></div>`;
   }).join('');
   el.querySelectorAll('[data-party-edit]').forEach(b => b.addEventListener('click', () => { let id = +b.getAttribute('data-party-edit'); $('partyTransBg').classList.remove('show'); openEditTrans(id); }));
   el.querySelectorAll('[data-party-del]').forEach(b => b.addEventListener('click', async () => { let id = +b.getAttribute('data-party-del'); if(!safeConfirm('حذف این تراکنش؟')) return; DB.data.trans = DB.data.trans.filter(t => t.id !== id); await DB.save(); await renderAll(); renderPartyDetailBody(); toast('حذف شد'); }));
   el.querySelectorAll('[data-party-view-receipt]').forEach(b => b.addEventListener('click', () => viewReceiptModal(+b.getAttribute('data-party-view-receipt'))));
+  el.querySelectorAll('[data-party-trans-print]').forEach(b => b.addEventListener('click',()=>printTransaction(+b.dataset.partyTransPrint)));
+  el.querySelectorAll('[data-party-trans-share]').forEach(b => b.addEventListener('click',()=>shareTransaction(+b.dataset.partyTransShare)));
+  el.querySelectorAll('[data-party-trans-save]').forEach(b => b.addEventListener('click',()=>saveTransaction(+b.dataset.partyTransSave)));
 }
 async function partyDetailRename(){
   if(!partyDetailId) return;
@@ -2946,11 +2994,18 @@ function goToTab(t){
   let summary = $('summaryCard');
   if(summary) summary.style.display = (t === 'set' || t === 'store' || t === 'notebook' || t === 'archive') ? 'none' : 'block';
   if(t === 'archive'){ try{ renderDocs(); }catch(e){} }
+  if(t === 'report'){
+    document.querySelectorAll('[data-report-tab]').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('[data-report-section]').forEach(sec=>sec.style.display='none');
+    ['reportCat','reportInCat','reportMonth','reportParty'].forEach(id=>{const el=$(id);if(el)el.innerHTML='';});
+    ['catHint','inHint','monthHint','partyHint'].forEach(id=>{const el=$(id);if(el)el.textContent='';});
+  }
 }
 function openSideDrawer(){ let d = $('sideDrawer'), e = $('sideEdgeTab'); if(d) d.classList.add('open'); if(e) e.classList.add('open'); }
 function closeSideDrawer(){ let d = $('sideDrawer'), e = $('sideEdgeTab'); if(d) d.classList.remove('open'); if(e) e.classList.remove('open'); }
 
 function setReportTab(type){
+  renderReport();
   document.querySelectorAll('[data-report-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-report-tab') === type));
   document.querySelectorAll('[data-report-section]').forEach(sec => { sec.style.display = sec.getAttribute('data-report-section') === type ? 'block' : 'none'; });
 }
@@ -3053,7 +3108,7 @@ async function saveBackupBlob(blob, name, mimeType){
     return !!(r && r.saved && Number(r.bytesWritten) > 0);
   }
   if(window.showSaveFilePicker){
-    const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'فایل پشتیبان',accept:{[mimeType]:[name.toLowerCase().endsWith('.json')?'.json':'.hesab']}}]});
+    const ext = (String(name).match(/\.[^.]+$/)||[])[0] || ''; const h = await window.showSaveFilePicker({suggestedName:name, types:[{description:'فایل',accept:{[mimeType]:ext?[ext]:[]}}]});
     const w = await h.createWritable(); await w.write(blob); await w.close(); return true;
   }
   // A browser download cannot confirm that the user actually saved the file.
@@ -4049,6 +4104,7 @@ on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__'
 
   // یادداشت
   on('addNoteBtn','click', addOrUpdateNote);
+  on('chooseReminderSoundBtn','click', selectReminderSound);
   on('noteSearch','input', renderNotes);
 
   // همگام‌سازی
@@ -4189,9 +4245,8 @@ on('etPartyId','change', async () => { if($('etPartyId').value !== '__add_new__'
     currentDocUrl = null; currentDocBlob = null; currentDocMeta = null;
   });
   on('docViewShareBtn','click', shareDoc);
-  on('docViewPrintBtn','click', printDoc);
   on('docViewSaveBtn','click', saveDocToDevice);
-  on('docViewDeleteBtn','click', deleteDoc);
+  on('docViewCloseActionBtn','click', () => $('docViewCloseBtn').click());
 
   // پشتیبان رمزنگاری
   on('encBackupBtn','click', encBackupOpen);
