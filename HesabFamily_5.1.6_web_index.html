@@ -3810,17 +3810,34 @@ async function encRestoreDo(){
       const f = files[i];
       toast(`در حال خواندن فایل ${faNum(i+1)} از ${faNum(files.length)}...`);
       const buf = await f.arrayBuffer();
-      const encrypted = new Uint8Array(buf);
-      let decrypted;
-      try {
-        decrypted = await decryptData(encrypted, pass);
-      } catch(e) {
-        $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا فایل خراب است`;
-        return;
+      const bytes = new Uint8Array(buf);
+      let payload = null;
+      // Compatibility: accept historical plain JSON backups in this restore dialog,
+      // as well as the encrypted v1/v2 .hesab container.
+      const plainCandidate = new TextDecoder('utf-8', {fatal:false}).decode(bytes).replace(/^\uFEFF/, '').trim();
+      if (plainCandidate.startsWith('{') || plainCandidate.startsWith('[')) {
+        const rawText = plainCandidate;
+        payload = JSON.parse(rawText);
+      } else {
+        let decrypted;
+        try {
+          decrypted = await decryptData(bytes, pass);
+        } catch(e) {
+          $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا قالب فایل پشتیبان پشتیبانی نمی‌شود`;
+          return;
+        }
+        const decompressed = await gzipDecompress(decrypted);
+        const jsonStr = new TextDecoder('utf-8', {fatal:false}).decode(decompressed).replace(/^\uFEFF/, '').trim();
+        payload = JSON.parse(jsonStr);
       }
-      const decompressed = await gzipDecompress(decrypted);
-      const jsonStr = new TextDecoder().decode(decompressed);
-      const payload = JSON.parse(jsonStr);
+      // Older exports sometimes wrapped the database as a JSON string in `data`.
+      if (payload && typeof payload.data === 'string') {
+        try { payload = JSON.parse(payload.data); } catch (_) {}
+      }
+      if (payload && payload.payload && !payload.data && typeof payload.payload === 'object') payload = payload.payload;
+      if (!payload || typeof payload !== 'object' || !(payload.data || Array.isArray(payload.accounts))) {
+        throw new Error(`ساختار پشتیبان «${f.name}» شناخته نشد`);
+      }
       decodedParts.push({ name: f.name, payload });
     }
     const hasPartInfo = decodedParts.some(p => p.payload && p.payload.partInfo);
@@ -3830,8 +3847,9 @@ async function encRestoreDo(){
         return;
       }
       const payload = decodedParts[0].payload;
-      if(!payload || !payload.data) throw new Error('ساختار فایل نامعتبر است');
-      DB.data = migrate(payload.data);
+      const legacyData = payload && (payload.data || (Array.isArray(payload.accounts) ? payload : null));
+      if(!legacyData) throw new Error('ساختار فایل نامعتبر است');
+      DB.data = migrate(legacyData);
       let okCount = 0, failCount = 0, failList = [];
       if(payload.docFiles && Object.keys(payload.docFiles).length) {
         await DocDB.open();
@@ -3869,13 +3887,18 @@ async function encRestoreDo(){
     });
     const firstPart = decodedParts[0].payload;
     if(!firstPart.partInfo) throw new Error('اطلاعات بخش‌بندی ناقص است');
-    const totalExpected = firstPart.partInfo.total;
+    const totalExpected = Number(firstPart.partInfo.total);
     const partId = firstPart.partInfo.partId;
+    if (!Number.isInteger(totalExpected) || totalExpected < 1 || !partId) throw new Error('اطلاعات بخش‌بندی پشتیبان ناقص یا نامعتبر است');
+    const seenParts = new Set();
     for(const dp of decodedParts) {
       if(!dp.payload.partInfo || dp.payload.partInfo.partId !== partId) {
         $('encRestoreErr').textContent = 'فایل‌های انتخاب‌شده از یک پشتیبان واحد نیستند';
         return;
       }
+      const partNo = Number(dp.payload.partInfo.current);
+      if (!Number.isInteger(partNo) || partNo < 1 || partNo > totalExpected || seenParts.has(partNo)) throw new Error('شماره بخش تکراری یا نامعتبر است');
+      seenParts.add(partNo);
     }
     if(decodedParts.length !== totalExpected) {
       const missing = [];
