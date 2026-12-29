@@ -112,7 +112,7 @@ if (!androidPlugin.includes('public void saveImageToGallery(PluginCall call)') |
 if (!all.includes("typeof window.BackupSaver.saveImageToGallery!=='function'") || !all.includes("mimeType:'image/png'") || !all.includes("!res.uri")) throw new Error('Receipt must require confirmed native gallery save on Android');
 if (!reminderPlugin.includes('requestFullScreenIntentPermission') || !reminderPlugin.includes('canUseFullScreenIntent')) throw new Error('Android full-screen reminder permission flow missing');
 if (!reminderPlugin.includes('public void pickSound(PluginCall call)') || !reminderPlugin.includes('ACTION_RINGTONE_PICKER') || !reminderPlugin.includes('takePersistableUriPermission') || !reminderPlugin.includes('putString("sound_uri"')) throw new Error('Native ringtone selection/persistence is incomplete');
-if (!reminderPlugin.includes('putString(id+".sound",soundUri)') || !reminderPlugin.includes('putExtra("soundUri",soundUri)')) throw new Error('Selected ringtone is not attached to scheduled alarms');
+if (!/putString\(id\s*\+\s*\"\.sound\"\s*,\s*soundUri\)/.test(reminderPlugin) || !/putExtra\(\"soundUri\"\s*,\s*soundUri\)/.test(reminderPlugin)) throw new Error('Selected ringtone is not attached to scheduled alarms');
 if (!reminderService.includes('MediaPlayer') || !reminderService.includes('setLooping(true)') || !reminderService.includes('startChosenSound') || !reminderService.includes('stopSoundOnly()')) throw new Error('Selected ringtone playback/stop behavior is incomplete');
 const reminderReceiver = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmReceiver.java'), 'utf8');
 if (!reminderReceiver.includes('soundUri')) throw new Error('Selected ringtone is not restored after reboot');
