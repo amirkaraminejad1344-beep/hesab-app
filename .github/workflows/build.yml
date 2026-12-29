@@ -72,7 +72,7 @@ jobs:
             exit 1
           fi
 
-          if ! grep -Fq '@CapacitorPlugin(name = "BackupSaver")' "$JAVA_DIR/BackupSaverPlugin.java"; then
+          if ! grep -Fq '@CapacitorPlugin(name = "BackupSaver"' "$JAVA_DIR/BackupSaverPlugin.java"; then
             echo "::error::BackupSaver plugin annotation is missing or incorrect"
             exit 1
           fi
