@@ -77,7 +77,7 @@ jobs:
             exit 1
           fi
 
-          if ! grep -Fq '@CapacitorPlugin(name = "ReminderAlarm")' "$JAVA_DIR/ReminderAlarmPlugin.java"; then
+        if ! grep -Fq '@CapacitorPlugin(name = "ReminderAlarm"' "$JAVA_DIR/ReminderAlarmPlugin.java"; then
             echo "::error::ReminderAlarm plugin annotation is missing or incorrect"
             exit 1
           fi
