@@ -115,7 +115,11 @@ if (!reminderPlugin.includes('public void pickSound(PluginCall call)') || !remin
 if (!/putString\(id\s*\+\s*\"\.sound\"\s*,\s*soundUri\)/.test(reminderPlugin) || !/putExtra\(\"soundUri\"\s*,\s*soundUri\)/.test(reminderPlugin)) throw new Error('Selected ringtone is not attached to scheduled alarms');
 if (!reminderService.includes('MediaPlayer') || !reminderService.includes('setLooping(true)') || !reminderService.includes('startChosenSound') || !reminderService.includes('stopSoundOnly()')) throw new Error('Selected ringtone playback/stop behavior is incomplete');
 const reminderReceiver = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmReceiver.java'), 'utf8');
-if (!reminderReceiver.includes('soundUri')) throw new Error('Selected ringtone is not restored after reboot');
+if (!reminderReceiver.includes('soundUri') || !reminderReceiver.includes('ACTION_BOOT_COMPLETED') && !reminderReceiver.includes('Intent.ACTION_BOOT_COMPLETED')) throw new Error('Selected ringtone is not restored after reboot');
+if (!reminderReceiver.includes('id + ".sound"') || !reminderReceiver.includes('selectedSound')) throw new Error('Reminder sound preference fallback is missing during reboot restore');
+if (!reminderPlugin.includes('soundUri.trim().isEmpty()') || !reminderPlugin.includes('selectedSound')) throw new Error('Empty reminder sound must fall back to the saved selected ringtone');
+if (!reminderService.includes('TYPE_ALARM') || !reminderService.includes('toneLoop') || !reminderService.includes('postDelayed(this, 1600)')) throw new Error('Alarm sound fallback must continue until manually stopped');
+if (!reminderService.includes('return START_NOT_STICKY') || !reminderService.includes('ACTION_STOP_SOUND')) throw new Error('Stopping reminder sound must not restart playback');
 if (!androidPrep.includes('registerPlugin(BackupSaverPlugin.class)')) throw new Error('Android native plugin registration missing');
 const sw = fs.readFileSync(path.join(__dirname, '../web/sw.js'), 'utf8');
 new vm.Script(sw, { filename: 'sw.js' });
