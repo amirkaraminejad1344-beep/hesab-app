@@ -52,10 +52,35 @@ jobs:
 
       - name: Verify native plugin registration
         run: |
-          test -s android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
-          test -s android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
-          grep -q "registerPlugin(BackupSaverPlugin.class)" android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
-          grep -q '@CapacitorPlugin(name = "BackupSaver")' android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
+          set -eu
+          JAVA_DIR="android/app/src/main/java/ir/hesabkhanevade/app"
+
+          for file in MainActivity.java BackupSaverPlugin.java ReminderAlarmPlugin.java ReminderAlarmReceiver.java ReminderAlarmService.java ReminderActivity.java; do
+            if [ ! -s "$JAVA_DIR/$file" ]; then
+              echo "::error::Required Android native file is missing or empty: $JAVA_DIR/$file"
+              exit 1
+            fi
+          done
+
+          if ! grep -Fq "registerPlugin(BackupSaverPlugin.class)" "$JAVA_DIR/MainActivity.java"; then
+            echo "::error::BackupSaverPlugin is not registered in MainActivity.java"
+            exit 1
+          fi
+
+          if ! grep -Fq "registerPlugin(ReminderAlarmPlugin.class)" "$JAVA_DIR/MainActivity.java"; then
+            echo "::error::ReminderAlarmPlugin is not registered in MainActivity.java"
+            exit 1
+          fi
+
+          if ! grep -Fq '@CapacitorPlugin(name = "BackupSaver")' "$JAVA_DIR/BackupSaverPlugin.java"; then
+            echo "::error::BackupSaver plugin annotation is missing or incorrect"
+            exit 1
+          fi
+
+          if ! grep -Fq '@CapacitorPlugin(name = "ReminderAlarm")' "$JAVA_DIR/ReminderAlarmPlugin.java"; then
+            echo "::error::ReminderAlarm plugin annotation is missing or incorrect"
+            exit 1
+          fi
 
       - name: Sync Android
         run: npx cap sync android
