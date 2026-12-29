@@ -65,7 +65,7 @@ public class ReminderAlarmPlugin extends Plugin {
             result.put("settingsOpened", true);
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("ط¨ط±ط§غŒ ط²ظ†ع¯ ط¯ظ‚غŒظ‚طŒ ط§ط¬ط§ط²ظ‡ ط²ظ…ط§ظ†â€Œط¨ظ†ط¯غŒ ظ‡ط´ط¯ط§ط±ظ‡ط§ ظ„ط§ط²ظ… ط§ط³طھ: " + e.getMessage(), e);
+            call.reject("برای زنگ دقیق، اجازه زمان‌بندی هشدارها لازم است: " + e.getMessage(), e);
         }
     }
 
@@ -89,7 +89,7 @@ public class ReminderAlarmPlugin extends Plugin {
                 == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             call.resolve();
         } else {
-            call.reject("ط¨ط±ط§غŒ ظ†ظ…ط§غŒط´ غŒط§ط¯ط¢ظˆط±غŒ ظ‡ظ†ع¯ط§ظ… ط¨ط³طھظ‡â€Œط¨ظˆط¯ظ† ط¨ط±ظ†ط§ظ…ظ‡طŒ ط§ط¬ط§ط²ظ‡ ط§ط¹ظ„ط§ظ†â€Œظ‡ط§ ط±ط§ ظپط¹ط§ظ„ ع©ظ†غŒط¯.");
+            call.reject("برای نمایش یادآوری هنگام بسته‌بودن برنامه، اجازه اعلان‌ها را فعال کنید.");
         }
     }
 
@@ -122,7 +122,7 @@ public class ReminderAlarmPlugin extends Plugin {
             result.put("settingsOpened", true);
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("ط¨ط±ط§غŒ ظ†ظ…ط§غŒط´ طھظ…ط§ظ…â€Œطµظپط­ظ‡ غŒط§ط¯ط¢ظˆط±غŒطŒ ط§ط¬ط§ط²ظ‡ ظ…ط±ط¨ظˆط· ط±ط§ ط¯ط± طھظ†ط¸غŒظ…ط§طھ ط¨ط±ط±ط³غŒ ع©ظ†غŒط¯: " + e.getMessage(), e);
+            call.reject("برای نمایش تمام‌صفحه یادآوری، اجازه مربوط را در تنظیمات بررسی کنید: " + e.getMessage(), e);
         }
     }
 
@@ -131,7 +131,7 @@ public class ReminderAlarmPlugin extends Plugin {
         try {
             Intent pickerIntent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
             pickerIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL);
-            pickerIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "ط§ظ†طھط®ط§ط¨ طµط¯ط§غŒ غŒط§ط¯ط¢ظˆط±غŒ");
+            pickerIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "انتخاب صدای یادآوری");
             pickerIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
             pickerIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
 
@@ -147,7 +147,7 @@ public class ReminderAlarmPlugin extends Plugin {
 
             startActivityForResult(call, pickerIntent, "soundPicked");
         } catch (Exception e) {
-            call.reject("ط¨ط§ط²ع©ط±ط¯ظ† ط§ظ†طھط®ط§ط¨â€Œع¯ط± طµط¯ط§غŒ ع¯ظˆط´غŒ ظ†ط§ظ…ظˆظپظ‚ ط¨ظˆط¯: " + e.getMessage(), e);
+            call.reject("بازکردن انتخاب‌گر صدای گوشی ناموفق بود: " + e.getMessage(), e);
         }
     }
 
@@ -170,7 +170,7 @@ public class ReminderAlarmPlugin extends Plugin {
             soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         }
         if (soundUri == null) {
-            call.reject("طµط¯ط§غŒ ظ¾غŒط´â€Œظپط±ط¶ ظ‡ط´ط¯ط§ط± ط¯ط± ع¯ظˆط´غŒ ط¯ط± ط¯ط³طھط±ط³ ظ†غŒط³طھ.");
+            call.reject("صدای پیش‌فرض هشدار در گوشی در دسترس نیست.");
             return;
         }
 
@@ -191,7 +191,7 @@ public class ReminderAlarmPlugin extends Plugin {
 
             Ringtone ringtone = RingtoneManager.getRingtone(getContext(), soundUri);
             String soundTitle = ringtone == null
-                ? "طµط¯ط§غŒ ط§ظ†طھط®ط§ط¨â€Œط´ط¯ظ‡ ط§ط² ع¯ظˆط´غŒ"
+                ? "صدای انتخاب‌شده از گوشی"
                 : ringtone.getTitle(getContext());
 
             getContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -204,7 +204,7 @@ public class ReminderAlarmPlugin extends Plugin {
             response.put("title", soundTitle);
             call.resolve(response);
         } catch (Exception e) {
-            call.reject("ط°ط®غŒط±ظ‡ طµط¯ط§غŒ ط§ظ†طھط®ط§ط¨â€Œط´ط¯ظ‡ ظ†ط§ظ…ظˆظپظ‚ ط¨ظˆط¯: " + e.getMessage(), e);
+            call.reject("ذخیره صدای انتخاب‌شده ناموفق بود: " + e.getMessage(), e);
         }
     }
 
@@ -212,7 +212,7 @@ public class ReminderAlarmPlugin extends Plugin {
     public void schedule(PluginCall call) {
         JSArray reminders = call.getArray("reminders");
         if (reminders == null) {
-            call.reject("ظپظ‡ط±ط³طھ غŒط§ط¯ط¢ظˆط±غŒâ€Œظ‡ط§ ط§ط±ط³ط§ظ„ ظ†ط´ط¯ظ‡ ط§ط³طھ.");
+            call.reject("فهرست یادآوری‌ها ارسال نشده است.");
             return;
         }
 
@@ -225,7 +225,7 @@ public class ReminderAlarmPlugin extends Plugin {
             AlarmManager alarmManager = (AlarmManager) context
                 .getSystemService(Context.ALARM_SERVICE);
             if (alarmManager == null) {
-                throw new Exception("ط³ط±ظˆغŒط³ ظ‡ط´ط¯ط§ط± ط§ظ†ط¯ط±ظˆغŒط¯ ط¯ط± ط¯ط³طھط±ط³ ظ†غŒط³طھ.");
+                throw new Exception("سرویس هشدار اندروید در دسترس نیست.");
             }
 
             // Cancel previously scheduled reminders and remove only their data.
@@ -268,14 +268,17 @@ public class ReminderAlarmPlugin extends Plugin {
 
                 if (id.isEmpty() || at <= System.currentTimeMillis()) continue;
 
-                String title = reminder.optString("title", "غŒط§ط¯ط¢ظˆط±غŒ ط­ط³ط§ط¨ ط®ط§ظ†ظˆط§ط¯ظ‡");
-                String body = reminder.optString("body", "ط²ظ…ط§ظ† غŒط§ط¯ط¯ط§ط´طھ ظپط±ط§ ط±ط³غŒط¯ظ‡ ط§ط³طھ");
-                String soundUri = reminder.optString("soundUri", selectedSound);
+                String title = reminder.optString("title", "یادآوری حساب خانواده");
+                String body = reminder.optString("body", "زمان یادداشت فرا رسیده است");
+                String soundUri = reminder.optString("soundUri", "");
+                if (soundUri == null || soundUri.trim().isEmpty()) {
+                    soundUri = selectedSound == null ? "" : selectedSound;
+                }
 
                 editor.putLong(id + ".at", at)
                     .putString(id + ".title", title)
                     .putString(id + ".body", body)
-                    .putString(id+".sound",soundUri);
+                    .putString(id + ".sound", soundUri);
 
                 Intent intent = new Intent(context, ReminderAlarmReceiver.class)
                     .setAction(ACTION_REMINDER)
@@ -283,7 +286,7 @@ public class ReminderAlarmPlugin extends Plugin {
                 intent.putExtra("id", id);
                 intent.putExtra("title", title);
                 intent.putExtra("body", body);
-                intent.putExtra("soundUri",soundUri);
+                intent.putExtra("soundUri", soundUri);
 
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
@@ -297,7 +300,7 @@ public class ReminderAlarmPlugin extends Plugin {
 
                 if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
                     editor.apply();
-                    call.reject("ط§ط¬ط§ط²ظ‡ ظ‡ط´ط¯ط§ط± ط¯ظ‚غŒظ‚ ط§ظ†ط¯ط±ظˆغŒط¯ ظپط¹ط§ظ„ ظ†غŒط³طھط› ع¯ط²غŒظ†ظ‡ ط§ط¬ط§ط²ظ‡ ط²ظ†ع¯ ط¯ظ‚غŒظ‚ ط±ط§ ظپط¹ط§ظ„ ع©ظ†غŒط¯.");
+                    call.reject("اجازه هشدار دقیق اندروید فعال نیست؛ گزینه اجازه زنگ دقیق را فعال کنید.");
                     return;
                 }
 
@@ -315,7 +318,7 @@ public class ReminderAlarmPlugin extends Plugin {
             editor.apply();
             call.resolve();
         } catch (Exception e) {
-            call.reject("طھظ†ط¸غŒظ… ط²ظ†ع¯ غŒط§ط¯ط¢ظˆط±غŒ ظ†ط§ظ…ظˆظپظ‚ ط¨ظˆط¯: " + e.getMessage(), e);
+            call.reject("تنظیم زنگ یادآوری ناموفق بود: " + e.getMessage(), e);
         }
     }
 }
