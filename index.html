@@ -1006,7 +1006,7 @@
     <div class="filterLabel">فایل(های) پشتیبان</div>
     <input type="file" id="encRestoreFile" accept=".hesab,.json,application/octet-stream,application/json" multiple>
     <div class="filterLabel">رمز فایل</div>
-    <input type="password" id="encRestorePass" placeholder="رمز فایل">
+    <input type="password" id="encRestorePass" placeholder="رمز فایل (فقط برای پشتیبان رمزگذاری‌شده)">
     <div class="hint" id="encRestoreErr" style="color:var(--bad);min-height:16px;font-size:12px"></div>
     <div class="actions">
       <button class="sec" id="encRestoreCancelBtn">انصراف</button>
@@ -1675,14 +1675,15 @@ function buildReceiptPngBlob(x){
       ctx.fillStyle='#ffffff';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#1d6b54';ctx.lineWidth=5;ctx.strokeRect(18,18,864,584);
       ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='#164e3b';ctx.font='bold 38px Tahoma';ctx.fillText('رسید حسابداری خانواده',450,92);
       ctx.fillStyle='#222';ctx.font='28px Tahoma';
-      const rows=[['نوع تراکنش',t.type==='in'?'دریافتی':'پرداختی'],['مبلغ',fmt(t.amount)],['تاریخ',t.dateJ||''],['طرف حساب',t.party||t.person||'—'],['شرح',t.note||'—'],['حساب',((DB.data.accounts||[]).find(a=>a.id===t.acct)||{}).name||'']];
+      const party=(DB.data.parties||[]).find(p=>String(p.id)===String(t.partyId));
+      const rows=[['نوع تراکنش',t.type==='in'?'دریافتی':'پرداختی'],['مبلغ',fmt(t.amount)],['تاریخ',t.dateJ||''],['طرف حساب',t.party||t.person||(party&&party.name)||'—'],['شرح',t.note||'—'],['حساب',((DB.data.accounts||[]).find(a=>a.id===t.acct)||{}).name||'']];
       let y=175; for(const [k,v] of rows){ctx.textAlign='right';ctx.fillStyle='#555';ctx.fillText(k,810,y);ctx.textAlign='left';ctx.fillStyle='#111';let val=String(v||'—');ctx.fillText(val.length>42?val.slice(0,42)+'…':val,90,y);ctx.strokeStyle='#ddd';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(75,y+24);ctx.lineTo(825,y+24);ctx.stroke();y+=65;}
       ctx.textAlign='center';ctx.fillStyle='#777';ctx.font='20px Tahoma';ctx.fillText('این تصویر توسط برنامه حسابداری خانواده ایجاد شده است',450,555);
       c.toBlob(b=>b?resolve(b):reject(new Error('تبدیل رسید به تصویر ناموفق بود')),'image/png');
     }catch(e){reject(e);}
   });
 }
-async function shareCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x),f=new File([b],`receipt-${x.t.id||Date.now()}.png`,{type:'image/png'});if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[f]}))throw new Error('اشتراک‌گذاری فایل تصویری در این دستگاه پشتیبانی نمی‌شود');await navigator.share({files:[f],title:'رسید تراکنش'});}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری رسید انجام نشد: '+(e.message||''));}}
+async function shareCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x),name=`receipt-${x.t.id||Date.now()}.png`;if(isAndroidCapacitor()){const r=await callAndroidBackupPlugin('shareFile',{name,mimeType:'image/png',dataBase64:await blobToBase64(b),title:'اشتراک‌گذاری رسید'});if(!r||!r.chooserOpened)throw new Error('پنجره اشتراک‌گذاری باز نشد');}else{const f=new File([b],name,{type:'image/png'});if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[f]}))throw new Error('اشتراک‌گذاری فایل تصویری در این دستگاه پشتیبانی نمی‌شود');await navigator.share({files:[f],title:'رسید تراکنش'});}toast('پنجره اشتراک‌گذاری رسید باز شد');}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری رسید انجام نشد: '+(e.message||''));}}
 async function saveCurrentReceipt(){const x=getCurrentReceipt();if(!x)return;try{const b=await buildReceiptPngBlob(x);const data='data:image/png;base64,'+await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(b);});if(isAndroidCapacitor()){if(!window.BackupSaver||typeof window.BackupSaver.saveImageToGallery!=='function')throw new Error('امکان ذخیره مستقیم در گالری در این نسخه فعال نیست');const res=await window.BackupSaver.saveImageToGallery({name:`receipt-${x.t.id||Date.now()}.png`,mimeType:'image/png',dataBase64:data});if(!res||!res.saved||!res.uri)throw new Error('ذخیره در گالری تأیید نشد');toast('رسید در گالری تصاویر ذخیره شد');}else{const ok=await saveBackupBlob(b,`receipt-${x.t.id||Date.now()}.png`,'image/png');if(!ok)throw new Error('ذخیره تصویر تأیید نشد');toast('تصویر رسید ذخیره شد');}}catch(e){toast('ذخیره رسید ناموفق بود: '+(e.message||''));}}
 
 // ============ Share Target ============
@@ -1766,7 +1767,7 @@ let listFilter = null;
 function inListRange(d){ if(!listFilter) return false; if(!isValidJ(d)) return false; if(listFilter.fromJ && cmpDate(d, listFilter.fromJ) < 0) return false; if(listFilter.toJ && cmpDate(d, listFilter.toJ) > 0) return false; return true; }
 function transactionText(t){const acc=DB.data.accounts.find(a=>a.id===t.acct);return `حساب خانواده\n${acc?acc.name:''}\nنوع: ${transTypeLabel(t)}\nتاریخ: ${t.dateJ||''}\nدسته: ${t.cat||''}${t.subcat?' / '+t.subcat:''}\nمبلغ: ${fmt(t.amount)}\nتوضیحات: ${t.note||'—'}\nتعداد مدارک پیوست: ${(t.receipts||[]).length}`;}
 function printTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;const w=window.open('','_blank');if(!w){toast('اجازه بازشدن پنجره چاپ را بدهید');return;}w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>جزئیات تراکنش</title><style>body{font:16px Tahoma;padding:30px;line-height:2}h2{color:#2456a6}table{width:100%;border-collapse:collapse}td{border:1px solid #bbb;padding:10px}</style></head><body><h2>حساب خانواده — رسید تراکنش</h2><table>${transactionText(t).split('\n').slice(1).map(line=>{const i=line.indexOf(':');return `<tr><td>${esc(i<0?line:line.slice(0,i))}</td><td>${esc(i<0?'':line.slice(i+1).trim())}</td></tr>`}).join('')}</table><p>تاریخ تهیه: ${todayJ()}</p><div style="text-align:center;margin-top:20px"><button onclick="window.print()">چاپ / ذخیره PDF</button> <button onclick="window.close()">انصراف و بازگشت</button></div></body></html>`);w.document.close();}
-async function shareTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;const text=transactionText(t);try{if(navigator.share)await navigator.share({title:'تراکنش حساب خانواده',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);toast('متن تراکنش کپی شد');return;}else{toast(text);return;}toast('اشتراک‌گذاری انجام شد');}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری انجام نشد');}}
+async function shareTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;const text=transactionText(t);try{if(isAndroidCapacitor()){const r=await callAndroidBackupPlugin('shareText',{title:'تراکنش حساب خانواده',text});if(!r||!r.chooserOpened)throw new Error('پنجره اشتراک‌گذاری باز نشد');}else if(navigator.share)await navigator.share({title:'تراکنش حساب خانواده',text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);toast('متن تراکنش کپی شد');return;}else{toast(text);return;}toast('پنجره اشتراک‌گذاری باز شد');}catch(e){if(e.name!=='AbortError')toast('اشتراک‌گذاری انجام نشد: '+(e.message||''));}}
 async function saveTransaction(id){const t=DB.data.trans.find(x=>x.id===id);if(!t)return;try{const b=new Blob([transactionText(t)],{type:'text/plain;charset=utf-8'});const ok=await saveBackupBlob(b,'transaction-'+id+'.txt','text/plain');toast(ok?'جزئیات تراکنش ذخیره شد':'دانلود آغاز شد؛ محل ذخیره را بررسی کنید');}catch(e){toast('ذخیره تراکنش انجام نشد: '+(e.message||''));}}
 
 function renderTrans(){
@@ -2487,12 +2488,13 @@ async function addOrUpdateNote(){
   if(!isAndroidCapacitor() && 'Notification' in window && Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(e){} }
   await DB.save(); $('noteSubject').value = ''; $('noteBody').value = ''; $('noteTime').value = '12:00';
   setDateBtn('noteDateBtn', todayJ()); renderNotes(); scheduleNoteReminderCheck();
-  if(window.ReminderAlarm && isAndroidCapacitor()){ try{ const perm=await window.ReminderAlarm.requestExactAlarmPermission(); if(!perm || !perm.settingsOpened) await requestNativeNotificationPermission(); }catch(e){ console.warn(e); } await syncNativeReminders(); }
+  if(window.ReminderAlarm && isAndroidCapacitor()){ await requestNativeNotificationPermission(); try{ const exact=await window.ReminderAlarm.requestExactAlarmPermission(); if(exact&&exact.settingsOpened) pendingFullScreenReminderPermission=true; else await window.ReminderAlarm.requestFullScreenIntentPermission(); }catch(e){ console.warn(e); } await syncNativeReminders(); }
   toast(editingId ? 'یادداشت ویرایش شد' : 'یادداشت ثبت شد');
 }
 let noteReminderTimer = null;
 let nativeReminderSyncBusy = false;
 let nativeNotificationPermissionAsked = false;
+let pendingFullScreenReminderPermission = false;
 function noteReminderTimestamp(n){
   try{ let [jy,jm,jd] = String(n.date||'').split('/').map(Number); let [gy,gm,gd] = jToG(jy,jm,jd); let [hh,mm] = String(n.time||'12:00').split(':').map(Number); return new Date(gy,gm-1,gd,hh||0,mm||0,0,0).getTime(); }catch(e){ return 0; }
 }
@@ -2511,7 +2513,7 @@ async function syncNativeReminders(){
 }
 function openReminderNote(id){ goToTab('notebook'); editNote(String(id)); }
 async function requestNativeNotificationPermission(){if(nativeNotificationPermissionAsked||!window.ReminderAlarm)return;nativeNotificationPermissionAsked=true;try{await window.ReminderAlarm.requestNotificationPermission();}catch(e){console.warn(e);}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){requestNativeNotificationPermission();syncNativeReminders();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){requestNativeNotificationPermission();if(pendingFullScreenReminderPermission&&window.ReminderAlarm){pendingFullScreenReminderPermission=false;window.ReminderAlarm.requestFullScreenIntentPermission().catch(e=>console.warn(e));}syncNativeReminders();}});
 window.addEventListener('pageshow',()=>syncNativeReminders());
 function scheduleNoteReminderCheck(){
   if(noteReminderTimer) clearInterval(noteReminderTimer);
@@ -3164,16 +3166,21 @@ function importBackup(ev){
   r.onload = async e => {
     try{
       let text = e.target.result;
-      let d;
-      try{ d = JSON.parse(text); } catch(err){ toast('⚠️ فایل JSON معتبر نیست'); if(ev.target) ev.target.value = ''; return; }
-      if(d && typeof d === 'object' && d.data && typeof d.data === 'string'){ try{ d = JSON.parse(d.data); }catch(e){} }
-      if(!d || !Array.isArray(d.accounts) || !d.accounts.length){ toast('⚠️ ساختار فایل نامعتبر است'); if(ev.target) ev.target.value = ''; return; }
+      let raw;
+      try{ raw = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch(err){ toast('⚠️ فایل JSON معتبر نیست'); if(ev.target) ev.target.value = ''; return; }
+      const normalized = validateBackupPayload(normalizeBackupPayload(raw), f.name || 'backup.json');
+      const d = normalized.data;
       if(!safeConfirm('داده‌های فعلی با محتوای فایل جایگزین شوند؟\n\n' + d.accounts.length + ' حساب · ' + (d.trans||[]).length + ' تراکنش')){ if(ev.target) ev.target.value = ''; return; }
       DB.data = migrate(d);
       if(!DB.data.accounts.find(a => a.id === DB.data.active)){ DB.data.active = DB.data.accounts[0].id; }
+      let restoredFiles = 0;
+      if(Object.keys(normalized.docFiles||{}).length){
+        await DocDB.open(); await DocDB.clear();
+        for(const [key,value] of Object.entries(normalized.docFiles)){ await DocDB.set(key, base64ToBlob(value)); restoredFiles++; }
+      }
       await DB.save();
       await refreshAllAfterRestore();
-      toast('✅ بازیابی شد — ' + faNum(DB.data.trans.length) + ' تراکنش');
+      toast('✅ بازیابی شد — ' + faNum(DB.data.trans.length) + ' تراکنش · ' + faNum(restoredFiles) + ' مدرک');
     } catch(err){ console.error(err); toast('⚠️ خطا در بازیابی'); }
     if(ev.target) ev.target.value = '';
   };
@@ -3321,6 +3328,12 @@ async function shareDoc(){
   try {
     const fileName = currentDocMeta.name || 'document';
     const fileType = currentDocMeta.type || currentDocBlob.type || 'application/octet-stream';
+    if(isAndroidCapacitor()){
+      const r=await callAndroidBackupPlugin('shareFile',{name:fileName,mimeType:fileType,dataBase64:await blobToBase64(currentDocBlob),title:'اشتراک‌گذاری مدرک'});
+      if(!r||!r.chooserOpened) throw new Error('پنجره اشتراک‌گذاری باز نشد');
+      toast('پنجره اشتراک‌گذاری مدرک باز شد');
+      return;
+    }
     const fileObj = new File([currentDocBlob], fileName, {type: fileType});
     if(navigator.canShare && navigator.canShare({files: [fileObj]})) {
       await navigator.share({ files: [fileObj], title: currentDocMeta.name, text: currentDocMeta.note || '' });
@@ -3342,8 +3355,17 @@ async function shareDoc(){
 async function saveDocToDevice(){
   if(!currentDocBlob || !currentDocMeta){ toast('ابتدا مدرک را باز کنید'); return; }
   try{
-    const ok=await saveBackupBlob(currentDocBlob,currentDocMeta.name||'document',currentDocMeta.type||'application/octet-stream');
-    toast(ok?'✅ فایل در محل انتخاب‌شده ذخیره شد':'درخواست ذخیره‌سازی انجام شد؛ محل ذخیره را بررسی کنید');
+    const fileName=currentDocMeta.name||'document';
+    const mime=currentDocMeta.type||currentDocBlob.type||'application/octet-stream';
+    if(isAndroidCapacitor() && mime.startsWith('image/')){
+      const r=await callAndroidBackupPlugin('saveImageToGallery',{name:fileName,mimeType:mime,dataBase64:await blobToBase64(currentDocBlob)});
+      if(!r||!r.saved||!r.uri) throw new Error('ذخیره تصویر در گالری تأیید نشد');
+      toast('تصویر مدرک در گالری ذخیره شد');
+    }else{
+      const ok=await saveBackupBlob(currentDocBlob,fileName,mime);
+      if(!ok) throw new Error('ذخیره فایل تأیید نشد');
+      toast('فایل در محل انتخاب‌شده ذخیره شد');
+    }
   }catch(e){ console.error(e); toast('ذخیره فایل انجام نشد: '+(e.message||'خطای نامشخص')); }
 }
 
@@ -3787,6 +3809,60 @@ async function encBackupDo(){
   }
 }
 
+function normalizeBackupPayload(input){
+  const parseJson = value => {
+    if(typeof value !== 'string') return value;
+    const text = value.replace(/^\uFEFF/, '').trim();
+    if(!text) return value;
+    try { return JSON.parse(text); } catch(_) { return value; }
+  };
+  let p = parseJson(input);
+  for(let depth=0; depth<6 && p && typeof p==='object'; depth++){
+    if(Array.isArray(p.accounts)){
+      return {data:p, docFiles:p.docFiles||p.documentsFiles||p.attachments||{}, partInfo:p.partInfo||null};
+    }
+    if(typeof p.data === 'string'){
+      const parsed = parseJson(p.data);
+      if(parsed !== p.data){ p = Object.assign({}, p, {data:parsed}); continue; }
+    }
+    if(p.data && typeof p.data === 'object' && Array.isArray(p.data.accounts)){
+      return {data:p.data, docFiles:p.docFiles||p.documentsFiles||p.attachments||{}, partInfo:p.partInfo||null, version:p.version||p.schema||null};
+    }
+    if(p.database && typeof p.database === 'object'){
+      p = Object.assign({}, p, {data:p.database}); continue;
+    }
+    if(p.db && typeof p.db === 'object'){
+      p = Object.assign({}, p, {data:p.db}); continue;
+    }
+    if(p.payload && typeof p.payload === 'object'){
+      const inner = p.payload;
+      p = Object.assign({}, inner, {
+        partInfo: inner.partInfo || p.partInfo || null,
+        docFiles: inner.docFiles || p.docFiles || p.documentsFiles || p.attachments || {}
+      });
+      continue;
+    }
+    if(p.backup && typeof p.backup === 'object') { p = p.backup; continue; }
+    if(p.data === null && p.partInfo) {
+      return {data:null, docFiles:p.docFiles||p.documentsFiles||p.attachments||{}, partInfo:p.partInfo, version:p.version||null};
+    }
+    break;
+  }
+  return null;
+}
+function validateBackupPayload(payload, fileName){
+  if(!payload || typeof payload !== 'object') throw new Error(`ساختار پشتیبان «${fileName}» شناخته نشد`);
+  const files = payload.docFiles || {};
+  if(!files || typeof files !== 'object' || Array.isArray(files)) throw new Error(`فهرست مدارک در «${fileName}» خراب است`);
+  if(payload.partInfo && payload.data == null) return payload;
+  const data = payload.data;
+  if(!data || typeof data !== 'object' || !Array.isArray(data.accounts) || !data.accounts.length)
+    throw new Error(`اطلاعات حساب‌ها در پشتیبان «${fileName}» معتبر نیست`);
+  if(data.trans != null && !Array.isArray(data.trans)) throw new Error(`فهرست تراکنش‌ها در «${fileName}» معتبر نیست`);
+  if(data.documents != null && !Array.isArray(data.documents)) throw new Error(`فهرست مدارک در «${fileName}» معتبر نیست`);
+  return payload;
+}
+
 function encRestoreOpen(){
   $('encRestoreFile').value = '';
   $('encRestorePass').value = '';
@@ -3799,7 +3875,6 @@ async function encRestoreDo(){
   const files = fileInput.files ? Array.from(fileInput.files) : [];
   const pass = $('encRestorePass').value;
   if(!files.length){ $('encRestoreErr').textContent = 'حداقل یک فایل پشتیبان انتخاب کنید'; return; }
-  if(!pass){ $('encRestoreErr').textContent = 'رمز را وارد کنید'; return; }
   if(!safeConfirm('همه داده‌های فعلی (از جمله مدارک) پاک و با فایل(های) پشتیبان جایگزین می‌شوند. ادامه؟')) return;
   $('encRestoreOkBtn').disabled = true;
   $('encRestoreOkBtn').textContent = 'در حال بازیابی...';
@@ -3811,33 +3886,22 @@ async function encRestoreDo(){
       toast(`در حال خواندن فایل ${faNum(i+1)} از ${faNum(files.length)}...`);
       const buf = await f.arrayBuffer();
       const bytes = new Uint8Array(buf);
-      let payload = null;
-      // Compatibility: accept historical plain JSON backups in this restore dialog,
-      // as well as the encrypted v1/v2 .hesab container.
+      let rawPayload = null;
+      // Plain JSON backups from older releases are accepted without a password.
+      // Encrypted .hesab files retain the existing PBKDF2/AES-GCM v1/v2 path.
       const plainCandidate = new TextDecoder('utf-8', {fatal:false}).decode(bytes).replace(/^\uFEFF/, '').trim();
       if (plainCandidate.startsWith('{') || plainCandidate.startsWith('[')) {
-        const rawText = plainCandidate;
-        payload = JSON.parse(rawText);
+        rawPayload = JSON.parse(plainCandidate);
       } else {
+        if(!pass){ $('encRestoreErr').textContent = `برای فایل رمزگذاری‌شده «${f.name}» رمز را وارد کنید`; return; }
         let decrypted;
-        try {
-          decrypted = await decryptData(bytes, pass);
-        } catch(e) {
-          $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا قالب فایل پشتیبان پشتیبانی نمی‌شود`;
-          return;
-        }
+        try { decrypted = await decryptData(bytes, pass); }
+        catch(e) { $('encRestoreErr').textContent = `رمز فایل «${f.name}» اشتباه است یا قالب فایل پشتیبان پشتیبانی نمی‌شود`; return; }
         const decompressed = await gzipDecompress(decrypted);
         const jsonStr = new TextDecoder('utf-8', {fatal:false}).decode(decompressed).replace(/^\uFEFF/, '').trim();
-        payload = JSON.parse(jsonStr);
+        rawPayload = JSON.parse(jsonStr);
       }
-      // Older exports sometimes wrapped the database as a JSON string in `data`.
-      if (payload && typeof payload.data === 'string') {
-        try { payload = JSON.parse(payload.data); } catch (_) {}
-      }
-      if (payload && payload.payload && !payload.data && typeof payload.payload === 'object') payload = payload.payload;
-      if (!payload || typeof payload !== 'object' || !(payload.data || Array.isArray(payload.accounts))) {
-        throw new Error(`ساختار پشتیبان «${f.name}» شناخته نشد`);
-      }
+      const payload = validateBackupPayload(normalizeBackupPayload(rawPayload), f.name);
       decodedParts.push({ name: f.name, payload });
     }
     const hasPartInfo = decodedParts.some(p => p.payload && p.payload.partInfo);
@@ -3851,12 +3915,12 @@ async function encRestoreDo(){
       if(!legacyData) throw new Error('ساختار فایل نامعتبر است');
       DB.data = migrate(legacyData);
       let okCount = 0, failCount = 0, failList = [];
-      if(payload.docFiles && Object.keys(payload.docFiles).length) {
+      {
         await DocDB.open();
         await DocDB.clear();
         await new Promise(r => setTimeout(r, 100));
         await DocDB.open();
-        const keys = Object.keys(payload.docFiles);
+        const keys = Object.keys(payload.docFiles || {});
         for(let i = 0; i < keys.length; i++) {
           const key = keys[i];
           try {
@@ -3902,13 +3966,13 @@ async function encRestoreDo(){
     }
     if(decodedParts.length !== totalExpected) {
       const missing = [];
-      const have = new Set(decodedParts.map(dp => dp.payload.partInfo.current));
+      const have = new Set(decodedParts.map(dp => Number(dp.payload.partInfo.current)));
       for(let i = 1; i <= totalExpected; i++) if(!have.has(i)) missing.push(i);
       $('encRestoreErr').textContent = `فایل‌ها ناقص هستند — انتظار: ${faNum(totalExpected)} بخش، دریافت: ${faNum(decodedParts.length)}${missing.length ? ' (بخش‌های گم‌شده: ' + missing.map(faNum).join(', ') + ')' : ''}`;
       return;
     }
     const combinedData = firstPart.data;
-    if(!combinedData) throw new Error('داده‌های اصلی در بخش اول یافت نشد');
+    if(!combinedData || !Array.isArray(combinedData.accounts) || !combinedData.accounts.length) throw new Error('داده‌های اصلی یا فهرست حساب‌ها در بخش اول پشتیبان معتبر نیست');
     DB.data = migrate(combinedData);
     const allDocFiles = {};
     for(const dp of decodedParts) {
@@ -3917,7 +3981,7 @@ async function encRestoreDo(){
       }
     }
     let okCount = 0, failCount = 0, failList = [];
-    if(Object.keys(allDocFiles).length) {
+    {
       toast('در حال بازیابی مدارک...');
       await DocDB.open();
       await DocDB.clear();
