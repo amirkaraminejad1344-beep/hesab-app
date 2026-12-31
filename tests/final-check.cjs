@@ -58,7 +58,22 @@ const lowPrintStart = all.indexOf('function printLowStock(){');
 const lowPrintEnd = all.indexOf('// ============ نمایش/بستن لیست کالاها', lowPrintStart);
 const lowPrintCode = all.slice(lowPrintStart, lowPrintEnd);
 if (lowPrintCode.includes('setTimeout(()=>{window.print()')) throw new Error('Shopping list still opens print dialog automatically');
-if (!lowPrintCode.includes('onclick=\"window.print()')) throw new Error('Shopping list manual print control missing');
+if (!lowPrintCode.includes('openPrintDocument(html')) throw new Error('Shopping list print preview actions are missing');
+
+const transListStart = all.indexOf('function renderTrans(){');
+const transListEnd = all.indexOf('// ============ رندر انبار', transListStart);
+const transListCode = all.slice(transListStart, transListEnd);
+if (!transListCode.includes('data-trans-share') || !transListCode.includes('data-trans-save') || !transListCode.includes('data-edit') || !transListCode.includes('data-del')) throw new Error('Registered transactions must retain share/save/edit/delete actions');
+if (transListCode.includes('data-trans-print') || transListCode.includes('data-view-receipt')) throw new Error('Extra print/receipt actions remain in registered transaction list');
+if (!html.includes('id="printInventoryBtn"') || !all.includes('function printInventory()') || !all.includes('openPrintDocument(doc,\'موجودی کامل انبار\')')) throw new Error('Full inventory print/PDF feature missing');
+if (!all.includes('function openPrintDocument(documentHtml, title)') || !all.includes("sharePrintDocument(String(documentHtml||''),title)")) throw new Error('Print preview share/save/back controls are missing');
+const receiptShareStart = all.indexOf('async function shareCurrentReceipt()');
+const receiptShareEnd = all.indexOf('// ============ Share Target', receiptShareStart);
+const receiptShareCode = all.slice(receiptShareStart, receiptShareEnd);
+if (!receiptShareCode.includes('receiptBlob(r)') || receiptShareCode.includes('buildReceiptPngBlob(x)')) throw new Error('Transaction attachment share/save must use the selected attachment, not an accounting receipt');
+if (!all.includes('backup attachment missing:') || !all.includes('پشتیبان‌گیری متوقف شد؛ فایل پیوست')) throw new Error('Backup must not silently omit missing document attachments');
+if (!html.includes('💾 ذخیره PDF') || !html.includes('📤 اشتراک‌گذاری') || !html.includes('↩️ بازگشت')) throw new Error('Print preview toolbar is missing a required action');
+if (!html.includes('id="dueNoteReminderBg"') || !all.includes('function showDueNoteReminder(note)') || !all.includes('showDueNoteReminder(n)')) throw new Error('Due note reminder window is missing');
 if (!html.includes('async function addOrUpdateNote()') || !html.includes("toast('یادداشت حذف شد')")) throw new Error('Note save/delete persistence flow incomplete');
 if (!html.includes('function startInlineNoteEdit(id)') || !html.includes('ذخیره همین یادداشت')) throw new Error('Independent inline note editing is missing');
 if (!html.includes("on('etPartyId','change'") || !html.includes("on('tPartyId','change', async")) throw new Error('Adding a party from both transaction forms is incomplete');
@@ -95,7 +110,7 @@ if (!bridgeSource.includes("registerPlugin('BackupSaver')")) throw new Error('Ca
 if (!bridgeSource.includes("registerPlugin('ReminderAlarm')")) throw new Error('Capacitor reminder plugin registration missing');
 for (const f of ['ReminderAlarmPlugin.java','ReminderAlarmReceiver.java','ReminderAlarmService.java']) if (!fs.existsSync(path.join(__dirname, '../tools/android', f))) throw new Error('Android background reminder component missing: '+f);
 const reminderPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmPlugin.java'), 'utf8');
-if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('SCHEDULE_EXACT_ALARM')) throw new Error('Exact background reminder scheduling is incomplete');
+if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('SCHEDULE_EXACT_ALARM') || !reminderPlugin.includes('public void stopSound(PluginCall call)')) throw new Error('Exact background reminder scheduling or stop-sound action is incomplete');
 const reminderService = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmService.java'), 'utf8');
 if (!reminderService.includes('خاموش کردن زنگ') || !reminderService.includes('ToneGenerator')) throw new Error('Alarm sound/stop action is missing');
 if (!reminderService.includes('setFullScreenIntent') || !reminderService.includes('STOP_REMINDER_SOUND') || !reminderService.includes('CLOSE_REMINDER')) throw new Error('Full-screen reminder and independent sound-stop controls missing');
@@ -106,10 +121,10 @@ if (!androidPrep.includes('ReminderActivity.java') || !androidPrep.includes('USE
 if (fs.existsSync(path.join(__dirname, '../web/backup-saver-bridge.js'))) { const builtBridge = fs.readFileSync(path.join(__dirname, '../web/backup-saver-bridge.js'), 'utf8'); if (!builtBridge.includes('BackupSaver')) throw new Error('Built Capacitor JavaScript bridge is invalid'); }
 if (!html.includes('if(saved){') || !html.includes('محل ذخیره را دوباره انتخاب کنید')) throw new Error('Backup dialog must remain open until save is confirmed');
 const androidPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/BackupSaverPlugin.java'), 'utf8');
-if (!androidPlugin.includes('ACTION_CREATE_DOCUMENT') || !androidPlugin.includes('openOutputStream') || !androidPlugin.includes('exitApp') || !androidPlugin.includes('bytesWritten')) throw new Error('Android native save dialog bridge incomplete');
+if (!androidPlugin.includes('ACTION_CREATE_DOCUMENT') || !androidPlugin.includes('openOutputStream') || !androidPlugin.includes('exitApp') || !androidPlugin.includes('bytesWritten') || !androidPlugin.includes('public void printHtml(PluginCall call)')) throw new Error('Android native save dialog bridge incomplete');
 if (!androidPlugin.includes('finishAndRemoveTask')) throw new Error('Android native task exit behavior missing');
 if (!androidPlugin.includes('public void saveImageToGallery(PluginCall call)') || !androidPlugin.includes('galleryPermissionResult') || !androidPlugin.includes('MediaStore.Images.Media.EXTERNAL_CONTENT_URI') || !androidPlugin.includes('RELATIVE_PATH') || !androidPlugin.includes('bytesWritten')) throw new Error('Direct Android gallery image saving is incomplete');
-if (!all.includes("typeof window.BackupSaver.saveImageToGallery!=='function'") || !all.includes("mimeType:'image/png'") || !all.includes("!res.uri")) throw new Error('Receipt must require confirmed native gallery save on Android');
+if (!all.includes('async function saveCurrentReceipt()') || !all.includes('const r=x.r,blob=receiptBlob(r)') || !all.includes('saveBackupBlob(blob,name,mime)')) throw new Error('Transaction attachment save must save the actual selected document');
 if (!reminderPlugin.includes('requestFullScreenIntentPermission') || !reminderPlugin.includes('canUseFullScreenIntent')) throw new Error('Android full-screen reminder permission flow missing');
 if (!reminderPlugin.includes('public void pickSound(PluginCall call)') || !reminderPlugin.includes('ACTION_RINGTONE_PICKER') || !reminderPlugin.includes('takePersistableUriPermission') || !reminderPlugin.includes('putString("sound_uri"')) throw new Error('Native ringtone selection/persistence is incomplete');
 if (!/putString\(id\s*\+\s*\"\.sound\"\s*,\s*soundUri\)/.test(reminderPlugin) || !/putExtra\(\"soundUri\"\s*,\s*soundUri\)/.test(reminderPlugin)) throw new Error('Selected ringtone is not attached to scheduled alarms');
