@@ -57,10 +57,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "حسابداری خانواده",
-      "installerLanguages": [
-        "fa_IR"
-      ],
-      "language": "1065"
+      "warningsAsErrors": false
     },
     "buildVersion": "5.1.6",
     "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
