@@ -104,12 +104,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: node tools/configure-android-signing.cjs
 
-      - name: Build signed release APK
-      run: |
-        set -eu
-        cd android
-        chmod +x gradlew
-        ./gradlew --no-daemon clean assembleRelease
+     - name: Build signed release APK
+        run: |
+          set -eu
+          cd android
+          chmod +x gradlew
+          ./gradlew clean
+          ./gradlew assembleRelease
 
       - name: Verify release APK exists
         run: test -s android/app/build/outputs/apk/release/app-release.apk
