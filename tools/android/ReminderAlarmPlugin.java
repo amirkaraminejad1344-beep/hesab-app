@@ -69,6 +69,20 @@ public class ReminderAlarmPlugin extends Plugin {
         }
     }
 
+
+    @PluginMethod
+    public void stopSound(PluginCall call) {
+        try {
+            Intent stopIntent = new Intent(getContext(), ReminderAlarmService.class);
+            stopIntent.setAction("ir.hesabkhanevade.app.STOP_REMINDER_SOUND");
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(stopIntent);
+            else getContext().startService(stopIntent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("خاموش کردن زنگ یادآوری ناموفق بود: " + e.getMessage(), e);
+        }
+    }
+
     @PluginMethod
     public void requestNotificationPermission(PluginCall call) {
         if (Build.VERSION.SDK_INT < 33 ||
