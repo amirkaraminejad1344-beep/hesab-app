@@ -82,6 +82,10 @@ jobs:
 
       - name: Build signed release APK
         if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
@@ -122,6 +126,9 @@ jobs:
 
       - name: Run project checks
         run: npm test
+
+      - name: Configure Persian NSIS locale
+        run: node tools/patch-nsis-farsi.cjs
 
       - name: Build NSIS installer
         shell: pwsh
