@@ -110,7 +110,7 @@ if (!bridgeSource.includes("registerPlugin('BackupSaver')")) throw new Error('Ca
 if (!bridgeSource.includes("registerPlugin('ReminderAlarm')")) throw new Error('Capacitor reminder plugin registration missing');
 for (const f of ['ReminderAlarmPlugin.java','ReminderAlarmReceiver.java','ReminderAlarmService.java']) if (!fs.existsSync(path.join(__dirname, '../tools/android', f))) throw new Error('Android background reminder component missing: '+f);
 const reminderPlugin = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmPlugin.java'), 'utf8');
-if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('SCHEDULE_EXACT_ALARM') || !reminderPlugin.includes('public void stopSound(PluginCall call)')) throw new Error('Exact background reminder scheduling or stop-sound action is incomplete');
+if (!reminderPlugin.includes('setExactAndAllowWhileIdle') || !reminderPlugin.includes('ACTION_REQUEST_SCHEDULE_EXACT_ALARM') || !reminderPlugin.includes('public void stopSound(PluginCall call)')) throw new Error('Exact background reminder scheduling or stop-sound action is incomplete');
 const reminderService = fs.readFileSync(path.join(__dirname, '../tools/android/ReminderAlarmService.java'), 'utf8');
 if (!reminderService.includes('خاموش کردن زنگ') || !reminderService.includes('ToneGenerator')) throw new Error('Alarm sound/stop action is missing');
 if (!reminderService.includes('setFullScreenIntent') || !reminderService.includes('STOP_REMINDER_SOUND') || !reminderService.includes('CLOSE_REMINDER')) throw new Error('Full-screen reminder and independent sound-stop controls missing');
