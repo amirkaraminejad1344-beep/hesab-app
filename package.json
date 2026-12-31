@@ -1,6 +1,6 @@
 {
   "name": "hesab-family",
-  "version": "5.1.7",
+  "version": "5.1.6",
   "private": true,
   "description": "حساب خانواده - نسخه چندسکویی آفلاین",
   "main": "desktop/main.cjs",
@@ -64,6 +64,5 @@
     },
     "buildVersion": "5.1.6",
     "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
-  },
-  "buildVersion": "5.1.7"
+  }
 }

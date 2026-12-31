@@ -1,5 +1,4 @@
-# Never commit license signing private keys
-owner-private.pem
-*.private.pem
-*_private.pem
-hf515_signer_private/
+# Android release signing material - NEVER commit
+android/app/release-key.jks
+*.jks
+*.keystore

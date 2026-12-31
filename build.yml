@@ -1,0 +1,150 @@
+name: Build Android and Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build-final
+      - build-final-515
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    env:
+      HAS_ANDROID_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Capacitor JavaScript plugin bridge
+        run: npm run build:android-bridge
+
+      - name: Verify JavaScript plugin bridge
+        run: |
+          test -s web/backup-saver-bridge.js
+          grep -q "BackupSaver" web/backup-saver-bridge.js
+          grep -q "backup-saver-bridge.js" web/index.html
+
+      - name: Run project checks
+        run: npm test
+
+      - name: Add Android platform if missing
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Install native backup plugin
+        run: node tools/prepare-android-native.cjs
+
+      - name: Verify native plugin registration
+        run: |
+          test -s android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
+          test -s android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
+          grep -q "registerPlugin(BackupSaverPlugin.class)" android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
+          grep -q "registerPlugin(ReminderAlarmPlugin.class)" android/app/src/main/java/ir/hesabkhanevade/app/MainActivity.java
+          grep -Fq 'name = "BackupSaver"' android/app/src/main/java/ir/hesabkhanevade/app/BackupSaverPlugin.java
+          grep -Fq 'name = "ReminderAlarm"' android/app/src/main/java/ir/hesabkhanevade/app/ReminderAlarmPlugin.java
+
+      - name: Sync Android
+        run: npx cap sync android
+
+      - name: Verify Android web assets
+        run: |
+          test -s android/app/src/main/assets/public/backup-saver-bridge.js
+          grep -q "backup-saver-bridge.js" android/app/src/main/assets/public/index.html
+
+      - name: Configure stable Android release signing
+        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          node tools/configure-android-signing.cjs
+
+      - name: Build signed release APK
+        if: ${{ env.HAS_ANDROID_SIGNING == 'true' }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Build unsigned-key debug APK (first setup only)
+        if: ${{ env.HAS_ANDROID_SIGNING != 'true' }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hesab-family-android-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows EXE
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run project checks
+        run: npm test
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $build = $package.build
+          $build.directories.output = "release/installer"
+          $build | ConvertTo-Json -Depth 100 | Set-Content electron-builder-ci.json -Encoding utf8
+          npx electron-builder --win nsis --x64 --publish never --config electron-builder-ci.json
+
+      - name: Build portable executable
+        shell: pwsh
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $build = $package.build
+          $build.directories.output = "release/portable"
+          $build | ConvertTo-Json -Depth 100 | Set-Content electron-builder-ci.json -Encoding utf8
+          npx electron-builder --win portable --x64 --publish never --config electron-builder-ci.json
+
+      - name: Upload Windows files
+        uses: actions/upload-artifact@v4
+        with:
+          name: hesab-family-windows-x64
+          path: |
+            release/installer/**
+            release/portable/**
+          if-no-files-found: error
