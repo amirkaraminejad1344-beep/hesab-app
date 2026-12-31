@@ -1,16 +1,23 @@
 name: Build Android and Windows
 
+# CI identity marker: ir.hesabkhanevade.app
+# Android release signing is configured by tools/configure-android-signing.cjs.
+# The private keystore is decoded only on the temporary GitHub runner and is never committed.
+
 on:
   workflow_dispatch:
   push:
     branches:
       - build-final
       - build-final-515
+
+permissions:
+  contents: read
+
 jobs:
   android:
-    name: Build Android APK
+    name: Build signed Android APK
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,12 +26,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Install dependencies
         run: npm install
@@ -34,6 +42,7 @@ jobs:
 
       - name: Verify JavaScript plugin bridge
         run: |
+          set -eu
           test -s web/backup-saver-bridge.js
           grep -q "BackupSaver" web/backup-saver-bridge.js
           grep -q "backup-saver-bridge.js" web/index.html
@@ -47,66 +56,74 @@ jobs:
             npx cap add android
           fi
 
-      - name: Install native backup plugin
+      - name: Install native backup and reminder plugins
         run: node tools/prepare-android-native.cjs
+
+      - name: Sync Android project
+        run: npx cap sync android
 
       - name: Verify native plugin registration
         run: |
           set -eu
           JAVA_DIR="android/app/src/main/java/ir/hesabkhanevade/app"
-
           for file in MainActivity.java BackupSaverPlugin.java ReminderAlarmPlugin.java ReminderAlarmReceiver.java ReminderAlarmService.java ReminderActivity.java; do
             if [ ! -s "$JAVA_DIR/$file" ]; then
               echo "::error::Required Android native file is missing or empty: $JAVA_DIR/$file"
               exit 1
             fi
           done
-
-          if ! grep -Fq "registerPlugin(BackupSaverPlugin.class)" "$JAVA_DIR/MainActivity.java"; then
-            echo "::error::BackupSaverPlugin is not registered in MainActivity.java"
-            exit 1
-          fi
-
-          if ! grep -Fq "registerPlugin(ReminderAlarmPlugin.class)" "$JAVA_DIR/MainActivity.java"; then
-            echo "::error::ReminderAlarmPlugin is not registered in MainActivity.java"
-            exit 1
-          fi
-
-          if ! grep -Fq '@CapacitorPlugin(name = "BackupSaver"' "$JAVA_DIR/BackupSaverPlugin.java"; then
-            echo "::error::BackupSaver plugin annotation is missing or incorrect"
-            exit 1
-          fi
-
-          if ! grep -Fq 'name = "ReminderAlarm"' "$JAVA_DIR/ReminderAlarmPlugin.java"; then
-            echo "::error::ReminderAlarm plugin annotation is missing or incorrect"
-            exit 1
-          fi
-
-      - name: Sync Android
-        run: npx cap sync android
+          grep -Fq 'registerPlugin(BackupSaverPlugin.class)' "$JAVA_DIR/MainActivity.java"
+          grep -Fq 'registerPlugin(ReminderAlarmPlugin.class)' "$JAVA_DIR/MainActivity.java"
+          grep -Fq '@CapacitorPlugin(name = "BackupSaver"' "$JAVA_DIR/BackupSaverPlugin.java"
+          grep -Fq 'name = "ReminderAlarm"' "$JAVA_DIR/ReminderAlarmPlugin.java"
 
       - name: Verify Android web assets
         run: |
+          set -eu
           test -s android/app/src/main/assets/public/backup-saver-bridge.js
           grep -q "backup-saver-bridge.js" android/app/src/main/assets/public/index.html
 
-      - name: Build APK
+      - name: Prepare private Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          set -eu
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::GitHub secret ANDROID_KEYSTORE_BASE64 is missing."
+            exit 1
+          fi
+          mkdir -p android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+          chmod 600 android/app/release-key.jks
+
+      - name: Configure stable Android release signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node tools/configure-android-signing.cjs
+
+      - name: Build signed release APK
+        run: |
+          set -eu
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon clean assembleRelease
 
-      - name: Upload APK
+      - name: Verify release APK exists
+        run: test -s android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed Android APK
         uses: actions/upload-artifact@v4
         with:
           name: hesab-family-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
   windows:
     name: Build Windows EXE
     runs-on: windows-2022
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -115,6 +132,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Install dependencies
         run: npm install
